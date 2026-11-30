@@ -1,0 +1,224 @@
+/* Dux Aquila – Theme-Styles. Farben/Schriften kommen aus theme.json (CSS-Variablen). */
+
+:root {
+	--dux-grund: var(--wp--preset--color--grund, #111417);
+	--dux-flaeche: var(--wp--preset--color--flaeche, #15191C);
+	--dux-linie: var(--wp--preset--color--linie, #262B30);
+	--dux-linie-stark: var(--wp--preset--color--linie-stark, #3A4147);
+	--dux-text: var(--wp--preset--color--text, #E8E4DC);
+	--dux-weich: var(--wp--preset--color--text-weich, #B7BDC1);
+	--dux-gedaempft: var(--wp--preset--color--gedaempft, #9BA3A8);
+	--dux-bronze: var(--wp--preset--color--bronze, #C9925B);
+	--dux-ok: var(--wp--preset--color--gruen, #7CC47F);
+	--dux-mono: var(--wp--preset--font-family--mono);
+	--dux-cond: var(--wp--preset--font-family--condensed);
+	--dux-runic: var(--wp--preset--font-family--runic);
+}
+
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+::selection { background: var(--dux-bronze); color: var(--dux-grund); }
+:where(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--dux-bronze); outline-offset: 3px; }
+.screen-reader-text { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---- Kleinteile ------------------------------------------------------- */
+.is-style-label, .dux-label {
+	font-family: var(--dux-mono); font-size: 0.8125rem; color: var(--dux-gedaempft);
+	letter-spacing: 0.02em; margin: 0;
+}
+:where(.dux-abschnitt, .dux-hero) .is-style-label { color: var(--dux-bronze); }
+.is-style-rune { font-family: var(--dux-runic); font-size: 2.125rem; line-height: 1; color: var(--dux-bronze); margin: 0; }
+.dux-lead { font-size: var(--wp--preset--font-size--large); color: var(--dux-weich); max-width: 34em; }
+.dux-klein { font-size: 0.8125rem; color: var(--dux-gedaempft); margin: 0; }
+
+.wp-block-button.is-style-rahmen .wp-block-button__link {
+	background: transparent; color: var(--dux-text); border: 1px solid var(--dux-linie-stark);
+}
+.wp-block-button.is-style-rahmen .wp-block-button__link:hover { border-color: var(--dux-bronze); color: var(--dux-bronze); background: transparent; }
+.wp-block-button__link { min-height: 48px; display: inline-flex; align-items: center; }
+
+.is-style-flaeche { background: var(--dux-flaeche); border-top: 1px solid var(--dux-linie); }
+
+/* ---- Header ----------------------------------------------------------- */
+.dux-header { border-bottom: 1px solid var(--dux-linie); padding-block: 1.1rem; }
+.dux-header-inner { gap: 1rem 2rem; }
+.dux-logo { display: inline-flex; align-items: center; gap: 0.75rem; color: var(--dux-text); text-decoration: none !important; min-height: 44px; }
+.dux-logo-mark { color: var(--dux-bronze); flex: none; }
+.dux-logo-text { font-family: var(--dux-cond); font-weight: 700; font-size: 1.3rem; letter-spacing: 0.16em; }
+.dux-nav .wp-block-navigation-item__content { padding-block: 0.6rem; }
+.dux-nav .wp-block-navigation-item__content:hover { color: var(--dux-bronze); text-decoration: none; }
+.dux-nav .wp-block-navigation__container { gap: 0.4rem 1.75rem; }
+.dux-nav .dux-nav-cta > .wp-block-navigation-item__content {
+	background: var(--dux-bronze); color: var(--dux-grund); padding: 0.6rem 1.1rem; font-weight: 500;
+}
+.dux-nav .dux-nav-cta > .wp-block-navigation-item__content:hover { background: var(--dux-text); color: var(--dux-grund); }
+.dux-nav .wp-block-navigation__responsive-container.is-menu-open {
+	background: var(--dux-grund); color: var(--dux-text); padding: 2rem;
+}
+.dux-nav .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__container { gap: 1rem; font-size: 1.1rem; }
+
+/* ---- Abschnitte ------------------------------------------------------- */
+.dux-main { padding-block: 0 !important; }
+.dux-main > .wp-block-post-content > :first-child { margin-block-start: 0; }
+.dux-main > .wp-block-post-content > .alignfull { margin-block: 0; }
+.dux-abschnitt { padding-block: var(--wp--preset--spacing--60); }
+.dux-abschnitt h2 { margin-block: 0.75rem 0; }
+.dux-abschnitt .wp-block-columns { gap: clamp(2rem, 5vw, 3.5rem); }
+
+/* Hero */
+.dux-hero { position: relative; overflow: hidden; padding-block: clamp(3.5rem, 9vw, 6.5rem); }
+.dux-hero-knoten {
+	position: absolute; right: -6%; top: 50%; translate: 0 -50%; width: min(640px, 70vw); height: auto;
+	color: #1A1F23; pointer-events: none; z-index: 0;
+}
+.dux-hero > *:not(.dux-hero-knoten) { position: relative; z-index: 1; }
+.dux-hero-spalten { gap: clamp(2rem, 5vw, 3.5rem); }
+.dux-hero-text { flex: 1.7 1 0 !important; }
+.dux-hero-terminal { flex: 1 1 0 !important; min-width: 0; }
+.dux-hero-titel {
+	font-family: var(--dux-cond); font-weight: 700; text-transform: uppercase;
+	font-size: clamp(2rem, 5.6vw, 4.75rem); line-height: 0.94; overflow-wrap: anywhere; hyphens: manual; letter-spacing: -0.01em; margin-block: 1.25rem 0;
+}
+.dux-hero .dux-lead { margin-block: 1.75rem 0; }
+.dux-hero .wp-block-buttons { margin-block-start: 2.25rem; gap: 0.875rem; }
+
+.dux-terminal { background: var(--dux-flaeche); border: 1px solid var(--dux-linie); font-family: var(--dux-mono); font-size: 0.875rem; }
+.dux-terminal-kopf { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--dux-linie); }
+.dux-terminal-kopf i { width: 10px; height: 10px; border-radius: 50%; background: var(--dux-linie-stark); }
+.dux-terminal-kopf span { margin-left: 10px; font-size: 0.75rem; color: var(--dux-gedaempft); }
+.dux-terminal-body { margin: 0; padding: 1.1rem 1.25rem 1.35rem; line-height: 1.9; color: var(--dux-text); overflow-x: auto; background: none; font: inherit; white-space: pre; }
+.dux-terminal-body .m { color: var(--dux-gedaempft); }
+.dux-terminal-body .a { color: var(--dux-bronze); }
+.dux-terminal-body .ok { color: var(--dux-ok); }
+.dux-cursor { display: inline-block; width: 9px; height: 1.05em; background: var(--dux-text); vertical-align: -0.2em; animation: dux-blink 1.1s steps(1) infinite; }
+@keyframes dux-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dux-cursor { animation: none; } }
+
+/* Selbsttest-Leiste */
+.dux-leiste { background: var(--dux-flaeche); border-block: 1px solid var(--dux-linie); }
+.dux-leiste-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.dux-leiste-feld { padding: 1.75rem 1.5rem 1.75rem 0; }
+.dux-leiste-feld + .dux-leiste-feld { border-left: 1px solid var(--dux-linie); padding-left: 1.5rem; }
+.dux-leiste-feld p { margin: 0; }
+.dux-zahl { font-family: var(--dux-cond); font-weight: 600; font-size: 2.75rem; line-height: 1.1; color: var(--dux-bronze); margin-block: 0.4rem 0.1rem !important; }
+@media (max-width: 560px) {
+	.dux-leiste-feld + .dux-leiste-feld { border-left: 0; border-top: 1px solid var(--dux-linie); padding-left: 0; }
+}
+
+/* Leistungs-Karten */
+.dux-karten { gap: 1px !important; background: var(--dux-linie); border: 1px solid var(--dux-linie); margin-block-start: 3rem !important; }
+.dux-karte { background: var(--dux-grund); padding: 2.25rem; }
+.dux-karte h3 { margin-block: 1.25rem 0.6rem; }
+.dux-karte p:not(.is-style-rune) { color: var(--dux-weich); font-size: 1rem; margin: 0; }
+.dux-liste { list-style: none; padding: 0; margin: 1.25rem 0 0; font-family: var(--dux-mono); font-size: 0.8125rem; color: var(--dux-gedaempft); display: grid; gap: 0.35rem; }
+.dux-liste li::before { content: "— "; color: var(--dux-linie-stark); }
+
+/* Referenz */
+.dux-referenz > .wp-block-column:first-child p:not(.is-style-label) { color: var(--dux-weich); }
+.dux-projekte { list-style: none; padding: 0; margin: 2rem 0 0; font-size: 0.9375rem; }
+.dux-projekte a { display: flex; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-top: 1px solid var(--dux-linie); color: var(--dux-text); text-decoration: none; }
+.dux-projekte li:last-child a { border-bottom: 1px solid var(--dux-linie); }
+.dux-projekte a:hover { color: var(--dux-bronze); }
+.dux-projekte a:hover .dux-label { color: var(--dux-bronze); }
+.dux-vergleich { width: 100%; border-collapse: collapse; border: 1px solid var(--dux-linie); font-family: var(--dux-mono); font-size: 0.875rem; }
+.dux-vergleich th, .dux-vergleich td { text-align: left; padding: 1rem 1.25rem; border-bottom: 1px solid var(--dux-linie); font-weight: 400; }
+.dux-vergleich thead th { font-size: 0.75rem; color: var(--dux-gedaempft); padding-block: 0.85rem; }
+.dux-vergleich tbody th { color: var(--dux-gedaempft); }
+.dux-vergleich td:last-child { color: var(--dux-bronze); }
+.dux-vergleich tr:last-child > * { border-bottom: 0; }
+
+/* Über mich */
+.dux-ueber { gap: clamp(2rem, 5vw, 3.5rem) !important; }
+.dux-ueber-foto { flex: 0 0 240px !important; }
+.dux-ueber-foto img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; filter: grayscale(0.25) contrast(1.05); }
+.dux-foto-platzhalter { aspect-ratio: 4 / 5; border: 1px dashed var(--dux-linie-stark); }
+.dux-zitat { margin: 1rem 0 0; padding: 0; border: 0; }
+.dux-ueber-text .dux-zitat p { color: var(--dux-text); }
+.dux-zitat p { font-family: var(--dux-cond); font-weight: 600; font-size: clamp(1.75rem, 3.6vw, 2.5rem); line-height: 1.12; margin: 0; }
+.dux-zitat mark { background: none; color: var(--dux-bronze); }
+.dux-ueber-intro { font-size: 1.125rem; margin-block-start: 1.75rem; }
+.dux-ueber-text > p:not(.is-style-label):not(.dux-ueber-intro) { color: var(--dux-weich); }
+.dux-ueber-intro strong { font-weight: 500; }
+
+/* Betreuungs-Check */
+.dux-check-intro { flex: 1 1 0 !important; }
+.dux-check-box { flex: 1.4 1 0 !important; min-width: 0; }
+.dux-check-intro p:not(.is-style-label) { color: var(--dux-weich); }
+.dux-check { border: 1px solid var(--dux-linie); background: var(--dux-flaeche); }
+.dux-check-frage { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1.1rem 1.4rem; border-bottom: 1px solid var(--dux-linie); }
+.dux-check-frage > span:first-child { flex: 1 1 240px; }
+.dux-check-knoepfe { display: flex; gap: 0.5rem; }
+.dux-check-knoepfe button {
+	min-width: 72px; min-height: 44px; font-family: var(--dux-mono); font-size: 0.8125rem; cursor: pointer;
+	background: transparent; color: var(--dux-text); border: 1px solid var(--dux-linie-stark);
+}
+.dux-check-knoepfe button:hover { border-color: var(--dux-bronze); }
+.dux-check-knoepfe button[aria-pressed="true"] { background: var(--dux-bronze); border-color: var(--dux-bronze); color: var(--dux-grund); }
+.dux-check-ergebnis { padding: 1.4rem; min-height: 7rem; }
+.dux-check-ergebnis p { margin: 0.25rem 0 0; color: var(--dux-weich); font-size: 0.9375rem; }
+.dux-check-ergebnis .dux-check-titel { font-family: var(--dux-cond); font-weight: 600; font-size: 1.5rem; color: var(--dux-bronze); margin-top: 0.4rem; }
+.dux-check-ergebnis [hidden] { display: none; }
+
+/* Kontakt + Formular */
+.dux-kontakt-text { flex: 1 1 0 !important; }
+.dux-kontakt-form { flex: 1.4 1 0 !important; min-width: 0; }
+.dux-kontakt-text p:not(.is-style-label) { color: var(--dux-weich); }
+.dux-kontakt-daten { font-family: var(--dux-mono); font-size: 0.9375rem; margin-top: 1.5rem !important; }
+.dux-form p { margin: 0 0 1rem; }
+.dux-form-reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 1rem; }
+.dux-form label { display: block; font-family: var(--dux-mono); font-size: 0.8125rem; color: var(--dux-gedaempft); margin-bottom: 0.35rem; }
+.dux-form label span { opacity: 0.75; }
+.dux-form input[type="text"], .dux-form input[type="email"], .dux-form select, .dux-form textarea {
+	width: 100%; box-sizing: border-box; min-height: 48px; padding: 0.75rem 0.9rem;
+	background: var(--dux-grund); color: var(--dux-text); border: 1px solid var(--dux-linie-stark); border-radius: 0;
+	font: inherit; font-size: 1rem;
+}
+.dux-form textarea { resize: vertical; min-height: 9rem; }
+.dux-form :is(input, select, textarea):focus { border-color: var(--dux-bronze); outline: none; box-shadow: 0 0 0 1px var(--dux-bronze); }
+.dux-form-check { display: flex; gap: 0.75rem; align-items: flex-start; }
+.dux-form-check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--dux-bronze); flex: none; }
+.dux-form-check label { font-family: inherit; font-size: 0.875rem; color: var(--dux-weich); margin: 0; }
+.dux-form button { min-height: 48px; border: 0; cursor: pointer; }
+.dux-form-hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.dux-form-status { padding: 0.9rem 1.1rem; border: 1px solid; margin: 0 0 1.25rem; font-size: 0.9375rem; }
+.dux-form-status.is-ok { border-color: var(--dux-ok); color: var(--dux-ok); }
+.dux-form-status.is-fehler { border-color: #E3A08F; color: #E3A08F; }
+
+/* ---- Footer ----------------------------------------------------------- */
+.dux-footer { border-top: 1px solid var(--dux-linie); padding-block: 1.5rem 2rem; font-family: var(--dux-mono); font-size: 0.75rem; color: var(--dux-gedaempft); }
+.dux-footer-inner { gap: 1rem 2rem; }
+.dux-footer p { margin: 0; }
+.dux-footer a { color: var(--dux-gedaempft); }
+.dux-footer a:hover { color: var(--dux-bronze); }
+.dux-runen {
+	min-height: 44px; padding: 0.5rem 0.9rem; cursor: pointer;
+	background: transparent; border: 1px dashed var(--dux-linie-stark); color: var(--dux-bronze);
+	font-family: var(--dux-runic); font-size: 0.95rem; letter-spacing: 0.25em;
+}
+.dux-runen .dux-runen-l { display: none; font-family: var(--dux-mono); letter-spacing: 0.2em; }
+.dux-runen[aria-pressed="true"] .dux-runen-r { display: none; }
+.dux-runen[aria-pressed="true"] .dux-runen-l { display: inline; }
+
+/* ---- Unterseiten ------------------------------------------------------ */
+.dux-seite { padding-block: var(--wp--preset--spacing--60) !important; }
+.dux-seite .wp-block-post-title { font-size: var(--wp--preset--font-size--x-large); margin-bottom: 2rem; }
+.dux-impressum h2 { font-size: 1.25rem; margin-block: 2rem 0.5rem; }
+.dux-impressum p { color: var(--dux-weich); margin: 0; }
+.dux-eintrag { border-bottom: 1px solid var(--dux-linie); padding-block: 1.75rem; }
+.dux-404 h1 { margin-block: 1rem; }
+
+/* ---- Mobil ------------------------------------------------------------ */
+@media (max-width: 781px) {
+	.dux-hero-text, .dux-hero-terminal, .dux-check-intro, .dux-check-box, .dux-kontakt-text, .dux-kontakt-form { flex-basis: 100% !important; }
+	.dux-ueber-foto { flex-basis: 100% !important; max-width: 220px; }
+	.dux-karte { padding: 1.75rem; }
+	.dux-hero-knoten { right: -30%; top: 30%; opacity: 0.8; }
+	.dux-hero-titel { font-size: min(8.4vw, 3.25rem); }
+	.dux-vergleich { font-size: 0.8125rem; }
+	.dux-vergleich th, .dux-vergleich td { padding: 0.8rem 0.75rem; }
+	.dux-vergleich th { white-space: nowrap; }
+}
+@media (max-width: 600px) {
+	body { --wp--style--root--padding-left: 1.25rem; --wp--style--root--padding-right: 1.25rem; }
+}

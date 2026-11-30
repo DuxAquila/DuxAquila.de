@@ -1,0 +1,131 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/theme.json",
+	"version": 3,
+	"settings": {
+		"appearanceTools": true,
+		"useRootPaddingAwareAlignments": true,
+		"color": {
+			"defaultPalette": false,
+			"defaultGradients": false,
+			"defaultDuotone": false,
+			"palette": [
+				{ "slug": "grund", "name": "Grund (Schiefer)", "color": "#111417" },
+				{ "slug": "flaeche", "name": "Fläche", "color": "#15191C" },
+				{ "slug": "linie", "name": "Linie", "color": "#262B30" },
+				{ "slug": "linie-stark", "name": "Linie stark", "color": "#3A4147" },
+				{ "slug": "text", "name": "Text (Knochen)", "color": "#E8E4DC" },
+				{ "slug": "text-weich", "name": "Text weich", "color": "#B7BDC1" },
+				{ "slug": "gedaempft", "name": "Gedämpft", "color": "#9BA3A8" },
+				{ "slug": "bronze", "name": "Bronze", "color": "#C9925B" },
+				{ "slug": "gruen", "name": "Status grün", "color": "#7CC47F" }
+			]
+		},
+		"layout": { "contentSize": "760px", "wideSize": "1200px" },
+		"spacing": {
+			"units": ["px", "rem", "%", "vw"],
+			"spacingSizes": [
+				{ "slug": "20", "name": "XS", "size": "0.5rem" },
+				{ "slug": "30", "name": "S", "size": "1rem" },
+				{ "slug": "40", "name": "M", "size": "1.5rem" },
+				{ "slug": "50", "name": "L", "size": "clamp(2rem, 4vw, 3rem)" },
+				{ "slug": "60", "name": "XL", "size": "clamp(3rem, 7vw, 6rem)" }
+			]
+		},
+		"typography": {
+			"defaultFontSizes": false,
+			"fluid": true,
+			"fontSizes": [
+				{ "slug": "small", "name": "Klein", "size": "0.875rem", "fluid": false },
+				{ "slug": "medium", "name": "Normal", "size": "1.0625rem", "fluid": false },
+				{ "slug": "large", "name": "Groß", "size": "1.1875rem", "fluid": false },
+				{ "slug": "x-large", "name": "Überschrift", "size": "2.75rem", "fluid": { "min": "2rem", "max": "2.75rem" } },
+				{ "slug": "xx-large", "name": "Hero", "size": "4rem", "fluid": { "min": "2.5rem", "max": "4rem" } }
+			],
+			"fontFamilies": [
+				{
+					"slug": "sans", "name": "IBM Plex Sans",
+					"fontFamily": "'IBM Plex Sans', system-ui, sans-serif",
+					"fontFace": [
+						{ "fontFamily": "IBM Plex Sans", "fontWeight": "400", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/plex-sans-400.woff2"] },
+						{ "fontFamily": "IBM Plex Sans", "fontWeight": "400", "fontStyle": "italic", "fontDisplay": "swap", "src": ["file:./assets/fonts/plex-sans-400-italic.woff2"] },
+						{ "fontFamily": "IBM Plex Sans", "fontWeight": "500", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/plex-sans-500.woff2"] }
+					]
+				},
+				{
+					"slug": "condensed", "name": "IBM Plex Sans Condensed",
+					"fontFamily": "'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif",
+					"fontFace": [
+						{ "fontFamily": "IBM Plex Sans Condensed", "fontWeight": "600", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/plex-condensed-600.woff2"] },
+						{ "fontFamily": "IBM Plex Sans Condensed", "fontWeight": "700", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/plex-condensed-700.woff2"] }
+					]
+				},
+				{
+					"slug": "mono", "name": "IBM Plex Mono",
+					"fontFamily": "'IBM Plex Mono', ui-monospace, monospace",
+					"fontFace": [
+						{ "fontFamily": "IBM Plex Mono", "fontWeight": "400", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/plex-mono-400.woff2"] },
+						{ "fontFamily": "IBM Plex Mono", "fontWeight": "500", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/plex-mono-500.woff2"] }
+					]
+				},
+				{
+					"slug": "runic", "name": "Noto Sans Runic",
+					"fontFamily": "'Noto Sans Runic', serif",
+					"fontFace": [
+						{ "fontFamily": "Noto Sans Runic", "fontWeight": "400", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/noto-runic.woff2"] }
+					]
+				}
+			]
+		},
+		"blocks": {
+			"core/button": { "border": { "radius": false } }
+		}
+	},
+	"styles": {
+		"color": { "background": "var(--wp--preset--color--grund)", "text": "var(--wp--preset--color--text)" },
+		"typography": {
+			"fontFamily": "var(--wp--preset--font-family--sans)",
+			"fontSize": "var(--wp--preset--font-size--medium)",
+			"lineHeight": "1.6"
+		},
+		"spacing": {
+			"blockGap": "1.25rem",
+			"padding": { "left": "2rem", "right": "2rem" }
+		},
+		"elements": {
+			"link": {
+				"color": { "text": "var(--wp--preset--color--bronze)" },
+				"typography": { "textDecoration": "none" },
+				":hover": { "typography": { "textDecoration": "underline" } }
+			},
+			"heading": {
+				"typography": { "fontFamily": "var(--wp--preset--font-family--condensed)", "fontWeight": "600", "lineHeight": "1.08" }
+			},
+			"h1": { "typography": { "fontSize": "var(--wp--preset--font-size--xx-large)" } },
+			"h2": { "typography": { "fontSize": "var(--wp--preset--font-size--x-large)" } },
+			"h3": { "typography": { "fontSize": "1.625rem" } },
+			"button": {
+				"color": { "background": "var(--wp--preset--color--bronze)", "text": "var(--wp--preset--color--grund)" },
+				"border": { "radius": "0" },
+				"typography": { "fontWeight": "500", "fontSize": "1rem" },
+				"spacing": { "padding": { "top": "0.85rem", "bottom": "0.85rem", "left": "1.5rem", "right": "1.5rem" } },
+				":hover": { "color": { "background": "var(--wp--preset--color--text)", "text": "var(--wp--preset--color--grund)" } },
+				":focus": { "outline": { "color": "var(--wp--preset--color--text)", "offset": "3px", "style": "solid", "width": "2px" } }
+			}
+		},
+		"blocks": {
+			"core/navigation": {
+				"typography": { "fontFamily": "var(--wp--preset--font-family--mono)", "fontSize": "0.8125rem" },
+				"elements": { "link": { "color": { "text": "var(--wp--preset--color--text)" } } }
+			},
+			"core/quote": { "border": { "width": "0" } },
+			"core/separator": { "color": { "text": "var(--wp--preset--color--linie)" } }
+		}
+	},
+	"templateParts": [
+		{ "name": "header", "title": "Header", "area": "header" },
+		{ "name": "footer", "title": "Footer", "area": "footer" }
+	],
+	"customTemplates": [
+		{ "name": "page-ohne-titel", "title": "Seite ohne Titel", "postTypes": ["page"] }
+	]
+}
