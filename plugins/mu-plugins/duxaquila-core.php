@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Dux Aquila Core
  * Description: Firmendaten, Impressum, SEO & JSON-LD, Kontaktformular, SMTP, Weiterleitungen und Härtung für duxaquila.de. Ersetzt Yoast, Complianz, reCAPTCHA, Akismet und WP Mail SMTP.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires PHP: 8.1
  * Author: DuxAquila
  * Author URI: https://duxaquila.de/
@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-const DUX_CORE_VERSION = '1.1.0';
+const DUX_CORE_VERSION = '1.2.0';
 const DUX_OPT_FAVICON  = 'dux_favicon_svg';
 const DUX_OPT_FIRMA    = 'dux_firma';
 const DUX_OPT_REDIR    = 'dux_redirects';
@@ -558,6 +558,8 @@ add_shortcode('dux_kontakt', function (): string {
 			'email'     => 'Die E-Mail-Adresse scheint nicht zu stimmen.',
 			'schnell'   => 'Das ging etwas zu schnell. Bitte senden Sie das Formular noch einmal ab.',
 			'limit'     => 'Zu viele Anfragen in kurzer Zeit. Bitte versuchen Sie es später noch einmal oder schreiben Sie direkt eine E-Mail.',
+			'inhalt'    => 'Ihre Nachricht enthält Code, HTML oder zu viele Links und wurde deshalb nicht versendet. Bitte schreiben Sie sie als reinen Text.',
+			'lang'      => 'Die Nachricht ist zu lang (maximal 5000 Zeichen).',
 			'versand'   => 'Die Nachricht konnte nicht versendet werden. Bitte schreiben Sie direkt an ' . esc_html(antispambot((string) dux_firma('email'))) . '.',
 		];
 		$h .= '<p class="dux-form-status is-fehler" role="alert">' . ($texte[$status] ?? 'Da ist etwas schiefgelaufen. Bitte versuchen Sie es noch einmal.') . '</p>';
@@ -577,6 +579,29 @@ add_shortcode('dux_kontakt', function (): string {
 	$h .= '<p><button type="submit" class="wp-element-button">Nachricht senden →</button></p>';
 	return $h . '</form>';
 });
+
+/**
+ * true, wenn die Eingabe nach Code oder Link-Spam aussieht.
+ * Abgelehnt werden: HTML-/Script-Tags, PHP-Tags, Event-Handler, javascript:/data:/vbscript:-URLs,
+ * Template-/Shell-Konstrukte und mehr als zwei Links.
+ */
+function dux_kontakt_verdaechtig(string $text): bool {
+	$muster = [
+		'/<\s*\/?\s*(script|iframe|object|embed|svg|math|style|link|meta|base|form|input|img|a|body|html)\b/i',
+		'/<\?(php|=)?/i',                       // PHP-Tags
+		'/\bon[a-z]{3,}\s*=/i',                  // onload=, onclick= …
+		'/\b(javascript|vbscript|data)\s*:/i',   // gefährliche URL-Schemata
+		'/\{\{.*\}\}|\{%.*%\}|\$\{[^}]*\}/s',      // Template-Injection
+		'/`[^`]*`|\$\([^)]*\)/',                 // Shell-Ausführung
+		'/\b(base64_decode|eval|exec|system|passthru|shell_exec|assert)\s*\(/i',
+	];
+	foreach ($muster as $re) {
+		if (preg_match($re, $text)) {
+			return true;
+		}
+	}
+	return preg_match_all('#(https?://|www\.)#i', $text) > 2;
+}
 
 function dux_kontakt_handler(): void {
 	$zurueck = wp_validate_redirect(esc_url_raw(wp_unslash($_POST['dux_zurueck'] ?? '')), '') ?: home_url('/');
@@ -598,6 +623,13 @@ function dux_kontakt_handler(): void {
 		$fertig('schnell');
 	}
 
+	// Einmal-Token: Jeder Formularaufruf darf genau einmal abgeschickt werden.
+	$token_key = 'dux_tk_' . substr(hash('sha256', $token), 0, 32);
+	if (get_transient($token_key)) {
+		$fertig('schnell');
+	}
+	set_transient($token_key, 1, DAY_IN_SECONDS);
+
 	// Ratenlimit: 5 Nachrichten pro Stunde und IP (nur als Hash gespeichert).
 	$ip_hash = 'dux_rl_' . substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . wp_salt('auth')), 0, 24);
 	$anzahl  = (int) get_transient($ip_hash);
@@ -611,6 +643,15 @@ function dux_kontakt_handler(): void {
 	$thema     = sanitize_text_field(wp_unslash($_POST['dux_thema'] ?? ''));
 	$nachricht = sanitize_textarea_field(wp_unslash($_POST['dux_nachricht'] ?? ''));
 
+	// Code- und Spam-Prüfung auf den ROHEN Eingaben (vor dem Bereinigen).
+	$roh = implode("\n", array_map(
+		fn($k) => (string) wp_unslash($_POST[$k] ?? ''),
+		['dux_name', 'dux_email', 'dux_firma', 'dux_thema', 'dux_nachricht']
+	));
+	if (dux_kontakt_verdaechtig($roh)) {
+		$fertig('inhalt');
+	}
+
 	if ($name === '' || $nachricht === '' || empty($_POST['dux_ds'])) {
 		$fertig('pflicht');
 	}
@@ -618,12 +659,23 @@ function dux_kontakt_handler(): void {
 		$fertig('email');
 	}
 
+	// Serverseitige Längengrenzen (der Browser-Check allein lässt sich umgehen).
+	$name      = mb_substr($name, 0, 120);
+	$firma     = mb_substr($firma, 0, 160);
+	$thema     = in_array($thema, ['Website', 'Software', 'IT-Betreuung', 'Etwas anderes'], true) ? $thema : 'Etwas anderes';
+	if (mb_strlen($nachricht) > 5000) {
+		$fertig('lang');
+	}
+
 	set_transient($ip_hash, $anzahl + 1, HOUR_IN_SECONDS);
 
 	$an      = (string) dux_firma('email');
 	$betreff = sprintf('[%s] Anfrage %s von %s', dux_firma('name'), $thema, $name);
 	$text    = "Name: {$name}\nE-Mail: {$email}\nFirma: " . ($firma ?: '–') . "\nThema: {$thema}\n\n{$nachricht}\n\n—\nGesendet über " . home_url('/');
-	$ok      = wp_mail($an, $betreff, $text, ['Reply-To: ' . $name . ' <' . $email . '>']);
+	$ok      = wp_mail($an, $betreff, $text, [
+		'Content-Type: text/plain; charset=UTF-8',
+		'Reply-To: ' . str_replace(['"', '<', '>'], '', $name) . ' <' . $email . '>',
+	]);
 	$fertig($ok ? 'ok' : 'versand');
 }
 add_action('admin_post_nopriv_dux_kontakt', 'dux_kontakt_handler');
