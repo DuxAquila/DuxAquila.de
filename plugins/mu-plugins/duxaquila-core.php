@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Dux Aquila Core
  * Description: Firmendaten, Impressum, SEO & JSON-LD, Kontaktformular, SMTP, Weiterleitungen und Härtung für duxaquila.de. Ersetzt Yoast, Complianz, reCAPTCHA, Akismet und WP Mail SMTP.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Requires PHP: 8.1
  * Author: DuxAquila
  * Author URI: https://duxaquila.de/
@@ -14,7 +14,8 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-const DUX_CORE_VERSION = '1.2.0';
+const DUX_CORE_VERSION = '1.3.0';
+const DUX_OPT_SMTP     = 'dux_smtp';
 const DUX_OPT_FAVICON  = 'dux_favicon_svg';
 const DUX_OPT_FIRMA    = 'dux_firma';
 const DUX_OPT_REDIR    = 'dux_redirects';
@@ -135,14 +136,7 @@ function dux_firma_seite(): void {
 	submit_button();
 	echo '</form>';
 	echo '<h2>Shortcodes</h2><p><code>[dux_firma feld="telefon"]</code> · <code>[dux_firma feld="email" link="1"]</code> · <code>[dux_impressum]</code> · <code>[dux_kontakt]</code> · <code>[dux_jahr]</code></p>';
-	echo '<h2>E-Mail-Versand (SMTP)</h2>';
-	echo defined('DUX_SMTP_HOST')
-		? '<p>SMTP aktiv über <code>' . esc_html((string) DUX_SMTP_HOST) . '</code>.</p>'
-		: '<p>Nicht konfiguriert – WordPress nutzt die PHP-Mailfunktion des Servers. Für Versand über deinen Mailserver diese Zeilen in die <code>wp-config.php</code> eintragen:</p><pre>define( \'DUX_SMTP_HOST\', \'mail.example.de\' );
-define( \'DUX_SMTP_PORT\', 587 );            // 465 = SSL, 587 = STARTTLS
-define( \'DUX_SMTP_USER\', \'website@duxaquila.de\' );
-define( \'DUX_SMTP_PASS\', \'…\' );
-define( \'DUX_SMTP_FROM\', \'website@duxaquila.de\' );</pre>';
+	echo '<h2>E-Mail-Versand</h2><p>Der Mailserver wird unter <a href="' . esc_url(admin_url('options-general.php?page=dux-smtp')) . '">Einstellungen → E-Mail-Versand</a> eingestellt.</p>';
 	echo '</div>';
 }
 
@@ -514,30 +508,214 @@ add_filter('wp_generate_attachment_metadata', function (array $meta, int $id): a
 }, 10, 2);
 
 /* ==========================================================================
- * 4. E-Mail über SMTP (Konfiguration in wp-config.php)
+ * 4. E-Mail über SMTP – einstellbar unter Einstellungen → E-Mail-Versand
+ *    Das Passwort wird verschlüsselt gespeichert (libsodium, Schlüssel aus den
+ *    Salts der wp-config.php). Konstanten DUX_SMTP_* in der wp-config.php haben
+ *    Vorrang, falls gesetzt.
  * ======================================================================= */
 
+function dux_smtp_schluessel(): string {
+	return sodium_crypto_generichash(wp_salt('auth') . wp_salt('secure_auth'), '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
+}
+
+function dux_smtp_verschluesseln(string $klar): string {
+	$nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+	return base64_encode($nonce . sodium_crypto_secretbox($klar, $nonce, dux_smtp_schluessel()));
+}
+
+function dux_smtp_entschluesseln(string $gespeichert): ?string {
+	$roh = base64_decode($gespeichert, true);
+	if ($roh === false || strlen($roh) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
+		return null;
+	}
+	$klar = sodium_crypto_secretbox_open(
+		substr($roh, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),
+		substr($roh, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),
+		dux_smtp_schluessel()
+	);
+	return $klar === false ? null : $klar;
+}
+
+function dux_smtp_per_konstanten(): bool {
+	return defined('DUX_SMTP_HOST');
+}
+
+/** Aktive SMTP-Konfiguration oder null (= PHP-mail() des Servers). */
+function dux_smtp_config(): ?array {
+	if (dux_smtp_per_konstanten()) {
+		$port = defined('DUX_SMTP_PORT') ? (int) DUX_SMTP_PORT : 587;
+		return [
+			'host'  => (string) DUX_SMTP_HOST,
+			'port'  => $port,
+			'krypt' => $port === 465 ? 'ssl' : 'tls',
+			'user'  => defined('DUX_SMTP_USER') ? (string) DUX_SMTP_USER : '',
+			'pass'  => defined('DUX_SMTP_PASS') ? (string) DUX_SMTP_PASS : '',
+			'from'  => defined('DUX_SMTP_FROM') ? (string) DUX_SMTP_FROM : '',
+		];
+	}
+	$o = (array) get_option(DUX_OPT_SMTP, []);
+	if (empty($o['aktiv']) || empty($o['host'])) {
+		return null;
+	}
+	return [
+		'host'  => (string) $o['host'],
+		'port'  => (int) ($o['port'] ?? 587),
+		'krypt' => (string) ($o['krypt'] ?? 'tls'),
+		'user'  => (string) ($o['user'] ?? ''),
+		'pass'  => !empty($o['pass']) ? (string) dux_smtp_entschluesseln((string) $o['pass']) : '',
+		'from'  => (string) ($o['from'] ?? ''),
+	];
+}
+
 add_action('phpmailer_init', function ($mailer): void {
-	if (!defined('DUX_SMTP_HOST')) {
+	$c = dux_smtp_config();
+	if ($c === null) {
 		return;
 	}
-	$port = defined('DUX_SMTP_PORT') ? (int) DUX_SMTP_PORT : 587;
 	$mailer->isSMTP();
-	$mailer->Host       = (string) DUX_SMTP_HOST;
-	$mailer->Port       = $port;
-	$mailer->SMTPSecure = $port === 465 ? 'ssl' : 'tls';
-	$mailer->SMTPAuth   = defined('DUX_SMTP_USER');
+	$mailer->Host       = $c['host'];
+	$mailer->Port       = $c['port'];
+	$mailer->Timeout    = 15;
+	$mailer->SMTPSecure = $c['krypt'] === 'keine' ? '' : $c['krypt'];
+	$mailer->SMTPAutoTLS = $c['krypt'] !== 'keine';
+	$mailer->SMTPAuth   = $c['user'] !== '';
 	if ($mailer->SMTPAuth) {
-		$mailer->Username = (string) DUX_SMTP_USER;
-		$mailer->Password = defined('DUX_SMTP_PASS') ? (string) DUX_SMTP_PASS : '';
+		$mailer->Username = $c['user'];
+		$mailer->Password = $c['pass'];
 	}
-	if (defined('DUX_SMTP_FROM')) {
-		$mailer->setFrom((string) DUX_SMTP_FROM, (string) dux_firma('name'), false);
+	if ($c['from'] !== '') {
+		$mailer->setFrom($c['from'], (string) dux_firma('name'), false);
 	}
 });
 
-add_filter('wp_mail_from', fn(string $from): string => defined('DUX_SMTP_FROM') ? (string) DUX_SMTP_FROM : $from);
+add_filter('wp_mail_from', function (string $from): string {
+	$c = dux_smtp_config();
+	return ($c && $c['from'] !== '') ? $c['from'] : $from;
+});
 add_filter('wp_mail_from_name', fn(): string => (string) dux_firma('name'));
+
+/* ---- Einstellungsseite ------------------------------------------------- */
+
+add_action('admin_menu', function (): void {
+	add_options_page('E-Mail-Versand', 'E-Mail-Versand', 'manage_options', 'dux-smtp', 'dux_smtp_seite');
+});
+
+add_action('admin_init', function (): void {
+	register_setting('dux_smtp', DUX_OPT_SMTP, [
+		'type'              => 'array',
+		'sanitize_callback' => function ($in): array {
+			$alt = (array) get_option(DUX_OPT_SMTP, []);
+			$in  = (array) $in;
+			$out = [
+				'aktiv' => !empty($in['aktiv']) ? '1' : '',
+				'host'  => sanitize_text_field((string) ($in['host'] ?? '')),
+				'port'  => max(1, min(65535, absint($in['port'] ?? 587))),
+				'krypt' => in_array($in['krypt'] ?? '', ['tls', 'ssl', 'keine'], true) ? $in['krypt'] : 'tls',
+				'user'  => sanitize_text_field((string) ($in['user'] ?? '')),
+				'from'  => sanitize_email((string) ($in['from'] ?? '')),
+				// Zweiter Durchlauf (WordPress bereinigt beim ersten Speichern doppelt): Werte übernehmen.
+				'pass'  => array_key_exists('pass_neu', $in) ? (string) ($alt['pass'] ?? '') : (string) ($in['pass'] ?? $alt['pass'] ?? ''),
+			];
+			if (!array_key_exists('pass_neu', $in) && !empty($in['pass_geaendert'])) {
+				$out['pass_geaendert'] = (string) $in['pass_geaendert'];
+			}
+			$neu = (string) wp_unslash($in['pass_neu'] ?? '');
+			if (!empty($in['pass_loeschen'])) {
+				$out['pass'] = '';
+			} elseif ($neu !== '') {
+				$out['pass'] = dux_smtp_verschluesseln($neu);
+				$out['pass_geaendert'] = gmdate('c');
+			}
+			if (!isset($out['pass_geaendert']) && isset($alt['pass_geaendert']) && $out['pass'] !== '') {
+				$out['pass_geaendert'] = $alt['pass_geaendert'];
+			}
+			return $out;
+		},
+	]);
+});
+
+/* Das Passwort-Option nicht bei jedem Seitenaufruf mitladen. */
+add_action('add_option_' . DUX_OPT_SMTP, fn() => wp_set_option_autoload(DUX_OPT_SMTP, false));
+
+function dux_smtp_seite(): void {
+	if (!current_user_can('manage_options')) {
+		return;
+	}
+	$o        = wp_parse_args((array) get_option(DUX_OPT_SMTP, []), ['aktiv' => '', 'host' => '', 'port' => 587, 'krypt' => 'tls', 'user' => '', 'from' => '', 'pass' => '']);
+	$gesperrt = dux_smtp_per_konstanten();
+	$dis      = $gesperrt ? ' disabled' : '';
+	$pass_ok  = $o['pass'] !== '' && dux_smtp_entschluesseln((string) $o['pass']) !== null;
+
+	echo '<div class="wrap"><h1>E-Mail-Versand</h1>';
+	if ($gesperrt) {
+		echo '<div class="notice notice-info"><p>Die Zugangsdaten stehen als <code>DUX_SMTP_*</code> in der <code>wp-config.php</code> und haben Vorrang. Um sie hier zu verwalten, die Konstanten dort entfernen.</p></div>';
+	}
+	if (isset($_GET['dux_test'])) {
+		$ok  = $_GET['dux_test'] === 'ok';
+		$msg = $ok ? 'Test-Mail wurde an ' . esc_html((string) dux_firma('email')) . ' gesendet.' : 'Versand fehlgeschlagen: ' . esc_html((string) get_transient('dux_smtp_fehler'));
+		echo '<div class="notice notice-' . ($ok ? 'success' : 'error') . '"><p>' . $msg . '</p></div>';
+	}
+	if ($o['pass'] !== '' && !$pass_ok) {
+		echo '<div class="notice notice-warning"><p>Das gespeicherte Passwort lässt sich nicht mehr entschlüsseln (vermutlich wurden die Salts in der <code>wp-config.php</code> geändert). Bitte neu eingeben.</p></div>';
+	}
+
+	echo '<form method="post" action="options.php">';
+	settings_fields('dux_smtp');
+	$n = DUX_OPT_SMTP;
+	echo '<table class="form-table" role="presentation">';
+	echo '<tr><th scope="row">SMTP verwenden</th><td><label><input type="checkbox" name="' . $n . '[aktiv]" value="1" ' . checked($o['aktiv'], '1', false) . $dis . '> Mails über den eigenen Mailserver senden</label><p class="description">Aus = PHP-Mailfunktion des Hosters (landet oft im Spam).</p></td></tr>';
+	echo '<tr><th scope="row"><label for="dux-smtp-host">Server</label></th><td><input id="dux-smtp-host" class="regular-text" name="' . $n . '[host]" value="' . esc_attr($o['host']) . '" placeholder="mail.future-mate.de"' . $dis . '></td></tr>';
+	echo '<tr><th scope="row"><label for="dux-smtp-port">Port</label></th><td><input id="dux-smtp-port" type="number" class="small-text" name="' . $n . '[port]" value="' . esc_attr((string) $o['port']) . '"' . $dis . '> ';
+	echo '<select name="' . $n . '[krypt]"' . $dis . '>';
+	foreach (['tls' => 'STARTTLS (587)', 'ssl' => 'SSL/TLS (465)', 'keine' => 'Keine – nur für Tests'] as $k => $l) {
+		echo '<option value="' . $k . '" ' . selected($o['krypt'], $k, false) . '>' . esc_html($l) . '</option>';
+	}
+	echo '</select></td></tr>';
+	echo '<tr><th scope="row"><label for="dux-smtp-user">Benutzer</label></th><td><input id="dux-smtp-user" class="regular-text" name="' . $n . '[user]" value="' . esc_attr($o['user']) . '" autocomplete="off"' . $dis . '></td></tr>';
+	echo '<tr><th scope="row"><label for="dux-smtp-pass">Passwort</label></th><td>';
+	echo '<input id="dux-smtp-pass" type="password" class="regular-text" name="' . $n . '[pass_neu]" value="" autocomplete="new-password" placeholder="' . ($pass_ok ? '•••••••• gespeichert – leer lassen zum Behalten' : 'Passwort eingeben') . '"' . $dis . '>';
+	if ($pass_ok) {
+		$wann = !empty($o['pass_geaendert']) ? wp_date('d.m.Y H:i', strtotime((string) $o['pass_geaendert'])) : '–';
+		echo '<p class="description">Zuletzt geändert: ' . esc_html($wann) . ' · <label><input type="checkbox" name="' . $n . '[pass_loeschen]" value="1"' . $dis . '> Passwort löschen</label></p>';
+	}
+	echo '<p class="description">Wird verschlüsselt gespeichert und nie wieder angezeigt.</p></td></tr>';
+	echo '<tr><th scope="row"><label for="dux-smtp-from">Absender-Adresse</label></th><td><input id="dux-smtp-from" type="email" class="regular-text" name="' . $n . '[from]" value="' . esc_attr($o['from']) . '" placeholder="website@duxaquila.de"' . $dis . '><p class="description">Muss zum Postfach passen, sonst lehnt der Server ab. Absendername = Marke aus den Firmendaten.</p></td></tr>';
+	echo '</table>';
+	if (!$gesperrt) {
+		submit_button('Speichern');
+	}
+	echo '</form>';
+
+	echo '<h2>Test</h2><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+	wp_nonce_field('dux_smtp_test');
+	echo '<input type="hidden" name="action" value="dux_smtp_test">';
+	echo '<p>Sendet eine Test-Mail an <strong>' . esc_html((string) dux_firma('email')) . '</strong> (E-Mail aus den Firmendaten). Vorher speichern.</p>';
+	submit_button('Test-Mail senden', 'secondary', 'submit', false);
+	echo '</form></div>';
+}
+
+add_action('admin_post_dux_smtp_test', function (): void {
+	if (!current_user_can('manage_options')) {
+		wp_die('Keine Berechtigung.', 403);
+	}
+	check_admin_referer('dux_smtp_test');
+	$fehler = '';
+	$merker = function (WP_Error $e) use (&$fehler): void {
+		$fehler = $e->get_error_message();
+	};
+	add_action('wp_mail_failed', $merker);
+	$ok = wp_mail(
+		(string) dux_firma('email'),
+		'[' . dux_firma('name') . '] Test-Mail',
+		"Der Mailversand von " . home_url('/') . " funktioniert.\n\nServer: " . (dux_smtp_config()['host'] ?? 'PHP mail()') . "\nZeit: " . wp_date('d.m.Y H:i:s')
+	);
+	remove_action('wp_mail_failed', $merker);
+	if (!$ok) {
+		set_transient('dux_smtp_fehler', $fehler ?: 'unbekannter Fehler', 300);
+	}
+	wp_safe_redirect(add_query_arg('dux_test', $ok ? 'ok' : 'fehler', admin_url('options-general.php?page=dux-smtp')));
+	exit;
+});
 
 /* ==========================================================================
  * 5. Kontaktformular (Honeypot + Zeitsperre + Ratenlimit, ohne Google)
