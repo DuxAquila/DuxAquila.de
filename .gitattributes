@@ -1,0 +1,20 @@
+# Zeilenenden: im Repo immer LF – auch wenn unter Windows bearbeitet wird
+* text=auto eol=lf
+
+# Binärdateien nie anfassen
+*.png   binary
+*.jpg   binary
+*.webp  binary
+*.ico   binary
+*.woff  binary
+*.woff2 binary
+*.zip   binary
+
+# SVG ist Text, soll aber nicht gemergt werden
+*.svg   text eol=lf -merge
+
+# Nicht in „git archive“ / GitHub-Release-Quellpakete
+.gitattributes  export-ignore
+.gitignore      export-ignore
+.editorconfig   export-ignore
+bin/            export-ignore

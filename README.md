@@ -6,8 +6,8 @@ Ohne Page Builder, ohne externe Schriften, ohne Tracking, ohne Cookie-Banner. Zi
 
 | Teil | Pfad | Version |
 | --- | --- | --- |
-| Block-Theme | `duxaquila/` | 1.2.0 |
-| mu-plugin | `mu-plugins/duxaquila-core.php` | 1.3.0 |
+| Block-Theme | `themes/duxaquila/` | 1.2.0 |
+| mu-plugin | `plugins/mu-plugins/duxaquila-core.php` | 1.3.0 |
 
 ## Voraussetzungen
 
@@ -18,10 +18,10 @@ Ohne Page Builder, ohne externe Schriften, ohne Tracking, ohne Cookie-Banner. Zi
 ## Installation
 
 1. **Backup** von Dateien und Datenbank ziehen.
-2. `mu-plugins/duxaquila-core.php` direkt nach `wp-content/mu-plugins/` kopieren.
+2. `plugins/mu-plugins/duxaquila-core.php` direkt nach `wp-content/mu-plugins/` kopieren.
    Wichtig: **nicht** in einen Unterordner – WordPress lädt mu-plugins nur auf oberster Ebene.
    Kontrolle: Plugins → Reiter „Unverzichtbar“.
-3. Ordner `duxaquila/` als ZIP über Design → Themes → Hochladen installieren und aktivieren.
+3. Ordner `themes/duxaquila/` als ZIP (am einfachsten über `bin/release.sh`) über Design → Themes → Hochladen installieren und aktivieren.
 4. **Einstellungen → Firmendaten** ausfüllen.
 5. **Einstellungen → E-Mail-Versand** einrichten und Test-Mail senden.
 6. Startseite anlegen: Seiten → Erstellen → Muster **„Startseite (komplett)“** → unter Einstellungen → Lesen als Homepage setzen.
@@ -69,10 +69,19 @@ Ersetzt Yoast SEO, Complianz, reCAPTCHA, Akismet, WP Mail SMTP und Enhanced Medi
 | `[dux_kontakt]` | Kontaktformular |
 | `[dux_jahr]` | aktuelles Jahr |
 
+## Repo-Struktur
+
+```
+bin/release.sh               Release-Pakete bauen
+duxaquila-logos/             Logo-Entwürfe (Algiz-Adler, Binderune, Knoten)
+plugins/mu-plugins/          duxaquila-core.php
+themes/duxaquila/            Block-Theme
+```
+
 ## Theme `duxaquila`
 
 ```
-duxaquila/
+themes/duxaquila/
 ├── assets/
 │   ├── css/theme.css        Styles (Farben/Schriften als CSS-Variablen aus theme.json)
 │   ├── js/theme.js          Selbsttest, Betreuungs-Check, Runen – ohne Bibliotheken
@@ -96,6 +105,14 @@ Hero mit Status-Terminal · Selbsttest-Leiste · Leistungen · Referenz · Über
 - *Runen im Footer:* ᛞᚢᚲᛋ ᚨᚲᚹᛁᛚᚨ (D-U-K-S A-K-W-I-L-A, älteres Futhark) – Klick übersetzt.
 
 **Gestaltung:** Schiefer `#111417`, Knochen `#E8E4DC`, Bronze `#C9925B`; IBM Plex Sans Condensed für Überschriften, Plex Mono für Labels und Navigation. Header klebt beim Scrollen; der Blur liegt auf `::before`, weil `backdrop-filter` am Header das mobile Vollbildmenü einsperren würde.
+
+## Release bauen
+
+```bash
+bin/release.sh
+```
+
+Erwartet das Theme unter `themes/duxaquila/` und das mu-plugin unter `plugins/mu-plugins/` (anpassbar oben im Skript unter KONFIGURATION). Prüft PHP-Syntax und `theme.json`, gleicht die Versionen in den Headern mit `DUX_THEME_VERSION` / `DUX_CORE_VERSION` ab und legt `dist/duxaquila-theme-<version>.zip` und `dist/duxaquila-core-<version>.zip` an. Für eine neue Version beide Stellen hochzählen – bei Abweichung bricht das Skript ab.
 
 ## Lokal testen
 
@@ -124,6 +141,6 @@ Theme und mu-plugin per Symlink nach `wp-content/themes/duxaquila` bzw. `wp-cont
 
 ## Lizenz
 
-GPL-2.0-or-later. Schriften: SIL Open Font License 1.1 (siehe `duxaquila/assets/fonts/LIZENZ.txt`).
+GPL-2.0-or-later. Schriften: SIL Open Font License 1.1 (siehe `themes/duxaquila/assets/fonts/LIZENZ.txt`).
 
 Autor: [DuxAquila](https://duxaquila.de/)
