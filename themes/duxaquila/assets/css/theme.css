@@ -15,7 +15,7 @@
 	--dux-runic: var(--wp--preset--font-family--runic);
 }
 
-html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--wp-admin--admin-bar--height, 0px) + 5rem); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 ::selection { background: var(--dux-bronze); color: var(--dux-grund); }
@@ -41,7 +41,17 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .is-style-flaeche { background: var(--dux-flaeche); border-top: 1px solid var(--dux-linie); }
 
 /* ---- Header ----------------------------------------------------------- */
-.dux-header { border-bottom: 1px solid var(--dux-linie); padding-block: 1.1rem; }
+/* Header klebt oben. Sticky muss am Template-Part-Wrapper sitzen (direktes Kind von .wp-site-blocks).
+   Der Glas-Effekt liegt auf ::before – backdrop-filter direkt am Header würde das mobile Vollbildmenü einsperren. */
+.wp-site-blocks > .wp-block-template-part:has(> .dux-header) {
+	position: sticky; top: var(--wp-admin--admin-bar--height, 0px); z-index: 100;
+}
+.dux-header { position: relative; border-bottom: 1px solid var(--dux-linie); padding-block: 1.1rem; }
+.dux-header::before {
+	content: ""; position: absolute; inset: 0; z-index: -1;
+	background: rgb(17 20 23 / 0.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+
 .dux-header-inner { gap: 1rem 2rem; }
 .dux-logo { gap: 0.75rem; align-items: center; }
 .dux-logo-mark { color: var(--dux-bronze); flex: none; margin: 0; line-height: 0; }
@@ -58,9 +68,11 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 	background: var(--dux-bronze); color: var(--dux-grund); padding: 0.6rem 1.1rem; font-weight: 500;
 }
 .dux-nav .dux-nav-cta > .wp-block-navigation-item__content:hover { background: var(--dux-text); color: var(--dux-grund); }
-.dux-nav .wp-block-navigation__responsive-container.is-menu-open {
-	background: var(--dux-grund); color: var(--dux-text); padding: 2rem;
+.dux-nav.wp-block-navigation .wp-block-navigation__responsive-container.is-menu-open {
+	background-color: var(--dux-grund) !important; color: var(--dux-text) !important; padding: 2rem;
 }
+.dux-nav.wp-block-navigation .is-menu-open .wp-block-navigation-item__content { color: var(--dux-text); }
+.dux-nav.wp-block-navigation .is-menu-open .dux-nav-cta > .wp-block-navigation-item__content { color: var(--dux-grund); }
 .dux-nav .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__container { gap: 1rem; font-size: 1.1rem; }
 
 /* ---- Abschnitte ------------------------------------------------------- */
