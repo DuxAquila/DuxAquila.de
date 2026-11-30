@@ -1,0 +1,587 @@
+<?php
+/**
+ * Plugin Name: Dux Aquila Core
+ * Description: Firmendaten, Impressum, SEO & JSON-LD, Kontaktformular, SMTP, Weiterleitungen und Härtung für duxaquila.de.
+ * Version: 1.0.0
+ * Requires PHP: 8.1
+ * Author: DuxAquila
+ * Author URI: https://duxaquila.de/
+ * License: GPL-2.0-or-later
+ * Text Domain: duxaquila-core
+ */
+
+declare(strict_types=1);
+
+defined('ABSPATH') || exit;
+
+const DUX_CORE_VERSION = '1.0.0';
+const DUX_OPT_FIRMA    = 'dux_firma';
+const DUX_OPT_REDIR    = 'dux_redirects';
+
+/* ==========================================================================
+ * 1. Firmendaten
+ * ======================================================================= */
+
+/** Alle Felder der Einstellungsseite: Schlüssel => [Label, Typ, Hinweis]. */
+function dux_firma_felder(): array {
+	return [
+		'name'          => ['Marke / Anzeigename', 'text', 'Erscheint im Footer, in Titeln und strukturierten Daten.'],
+		'unternehmen'   => ['Unternehmen (rechtlich)', 'text', 'Solange keine Firma dahintersteht: dein vollständiger Name. Später z. B. „Future Mate UG (haftungsbeschränkt)“.'],
+		'zusatz'        => ['Zusatz unter dem Unternehmen', 'text', 'Optional, z. B. „Dux Aquila ist ein Angebot der …“.'],
+		'inhaber'       => ['Inhaber / Vertreten durch', 'text', 'Bei einer UG: Geschäftsführer.'],
+		'strasse'       => ['Straße und Hausnummer', 'text', ''],
+		'plz'           => ['PLZ', 'text', ''],
+		'ort'           => ['Ort', 'text', ''],
+		'telefon'       => ['Telefon', 'text', 'Leer lassen, wenn keine Nummer angezeigt werden soll.'],
+		'email'         => ['E-Mail', 'email', 'Empfänger für das Kontaktformular.'],
+		'register'      => ['Registereintrag', 'text', 'z. B. „Amtsgericht Kiel, HRB 12345“. Leer = wird nicht angezeigt.'],
+		'ustid'         => ['USt-IdNr.', 'text', 'Leer = wird nicht angezeigt.'],
+		'kleinunternehmer' => ['Kleinunternehmer nach § 19 UStG', 'checkbox', 'Nur ein Hinweis für dich; wird nicht automatisch ausgegeben.'],
+		'verantwortlich'=> ['Inhaltlich verantwortlich (§ 18 Abs. 2 MStV)', 'text', 'Name und Anschrift, falls abweichend. Leer = Inhaber + Anschrift.'],
+		'gebiet'        => ['Servicegebiet', 'text', 'Kommagetrennt, z. B. „Henstedt-Ulzburg, Norderstedt, Kaltenkirchen, Quickborn, Hamburg“.'],
+		'beschreibung'  => ['Standard-Beschreibung (SEO)', 'textarea', 'Für Seiten ohne eigene Meta-Beschreibung. 120–160 Zeichen.'],
+		'sameas'        => ['Profile (sameAs)', 'textarea', 'Eine URL pro Zeile, z. B. GitHub, LinkedIn.'],
+	];
+}
+
+function dux_firma(?string $feld = null): mixed {
+	$defaults = [
+		'name'   => 'Dux Aquila',
+		'email'  => get_option('admin_email'),
+		'gebiet' => 'Henstedt-Ulzburg, Norderstedt, Kaltenkirchen, Quickborn, Hamburg',
+		'beschreibung' => 'Websites, Software und IT-Betreuung für kleine Unternehmen in Hamburg & Umland Nord – ein Ansprechpartner statt drei Dienstleister.',
+	];
+	$leer  = array_fill_keys(array_keys(dux_firma_felder()), '');
+	$daten = array_merge($leer, $defaults, array_filter((array) get_option(DUX_OPT_FIRMA, []), fn($v) => $v !== ''));
+	return $feld === null ? $daten : ($daten[$feld] ?? '');
+}
+
+add_action('admin_menu', function (): void {
+	add_options_page('Firmendaten', 'Firmendaten', 'manage_options', 'dux-firma', 'dux_firma_seite');
+});
+
+add_action('admin_init', function (): void {
+	register_setting('dux_firma', DUX_OPT_FIRMA, [
+		'type'              => 'array',
+		'sanitize_callback' => function ($input): array {
+			$out = [];
+			foreach (dux_firma_felder() as $key => [$label, $typ]) {
+				$wert = $input[$key] ?? '';
+				$out[$key] = match ($typ) {
+					'email'    => sanitize_email((string) $wert),
+					'textarea' => sanitize_textarea_field((string) $wert),
+					'checkbox' => !empty($wert) ? '1' : '',
+					default    => sanitize_text_field((string) $wert),
+				};
+			}
+			return $out;
+		},
+	]);
+	register_setting('dux_firma', DUX_OPT_REDIR, [
+		'type'              => 'string',
+		'sanitize_callback' => fn($v): string => sanitize_textarea_field((string) $v),
+	]);
+});
+
+function dux_firma_seite(): void {
+	if (!current_user_can('manage_options')) {
+		return;
+	}
+	$daten = dux_firma();
+	echo '<div class="wrap"><h1>Firmendaten</h1>';
+	echo '<p>Diese Angaben nutzen Impressum, Footer, Kontaktformular und die strukturierten Daten für Google. Ändert sich die Rechtsform (z. B. Wechsel zur Future Mate UG), reicht es, sie hier anzupassen.</p>';
+	echo '<form method="post" action="options.php">';
+	settings_fields('dux_firma');
+	echo '<table class="form-table" role="presentation">';
+	foreach (dux_firma_felder() as $key => [$label, $typ, $hinweis]) {
+		$id   = 'dux-' . $key;
+		$name = DUX_OPT_FIRMA . '[' . $key . ']';
+		$wert = (string) ($daten[$key] ?? '');
+		echo '<tr><th scope="row"><label for="' . esc_attr($id) . '">' . esc_html($label) . '</label></th><td>';
+		if ($typ === 'textarea') {
+			echo '<textarea id="' . esc_attr($id) . '" name="' . esc_attr($name) . '" rows="3" class="large-text">' . esc_textarea($wert) . '</textarea>';
+		} elseif ($typ === 'checkbox') {
+			echo '<input type="checkbox" id="' . esc_attr($id) . '" name="' . esc_attr($name) . '" value="1" ' . checked($wert, '1', false) . '>';
+		} else {
+			echo '<input type="' . esc_attr($typ) . '" id="' . esc_attr($id) . '" name="' . esc_attr($name) . '" value="' . esc_attr($wert) . '" class="regular-text">';
+		}
+		if ($hinweis !== '') {
+			echo '<p class="description">' . esc_html($hinweis) . '</p>';
+		}
+		echo '</td></tr>';
+	}
+	echo '<tr><th scope="row"><label for="dux-redirects">Weiterleitungen (301)</label></th><td>';
+	echo '<textarea id="dux-redirects" name="' . DUX_OPT_REDIR . '" rows="5" class="large-text code">' . esc_textarea(dux_redirects_roh()) . '</textarea>';
+	echo '<p class="description">Eine Regel pro Zeile: <code>/alter-pfad/ -&gt; /neues-ziel/</code>. Ziel darf auch eine volle URL oder ein Anker sein (<code>/#ueber</code>).</p>';
+	echo '</td></tr></table>';
+	submit_button();
+	echo '</form>';
+	echo '<h2>Shortcodes</h2><p><code>[dux_firma feld="telefon"]</code> · <code>[dux_firma feld="email" link="1"]</code> · <code>[dux_impressum]</code> · <code>[dux_kontakt]</code> · <code>[dux_jahr]</code></p>';
+	echo '<h2>E-Mail-Versand (SMTP)</h2>';
+	echo defined('DUX_SMTP_HOST')
+		? '<p>SMTP aktiv über <code>' . esc_html((string) DUX_SMTP_HOST) . '</code>.</p>'
+		: '<p>Nicht konfiguriert – WordPress nutzt die PHP-Mailfunktion des Servers. Für Versand über deinen Mailserver diese Zeilen in die <code>wp-config.php</code> eintragen:</p><pre>define( \'DUX_SMTP_HOST\', \'mail.example.de\' );
+define( \'DUX_SMTP_PORT\', 587 );            // 465 = SSL, 587 = STARTTLS
+define( \'DUX_SMTP_USER\', \'website@duxaquila.de\' );
+define( \'DUX_SMTP_PASS\', \'…\' );
+define( \'DUX_SMTP_FROM\', \'website@duxaquila.de\' );</pre>';
+	echo '</div>';
+}
+
+/* ---- Shortcodes für Firmendaten ---------------------------------------- */
+
+add_shortcode('dux_firma', function ($atts): string {
+	$a    = shortcode_atts(['feld' => 'name', 'link' => '0'], $atts);
+	$wert = (string) dux_firma($a['feld']);
+	if ($wert === '') {
+		return '';
+	}
+	if ($a['link'] === '1' && $a['feld'] === 'email') {
+		return '<a href="mailto:' . esc_attr(antispambot($wert)) . '">' . esc_html(antispambot($wert)) . '</a>';
+	}
+	if ($a['link'] === '1' && $a['feld'] === 'telefon') {
+		return '<a href="tel:' . esc_attr(preg_replace('/[^0-9+]/', '', $wert)) . '">' . esc_html($wert) . '</a>';
+	}
+	return esc_html($wert);
+});
+
+add_shortcode('dux_jahr', fn(): string => esc_html(wp_date('Y')));
+
+add_shortcode('dux_impressum', function (): string {
+	$f   = dux_firma();
+	$zei = static fn(string ...$teile): string => implode('<br>', array_map('esc_html', array_filter($teile, fn($t) => trim($t) !== '')));
+	$ort = trim(($f['plz'] ?? '') . ' ' . ($f['ort'] ?? ''));
+	$h   = '<div class="dux-impressum">';
+	$h  .= '<h2>Angaben gemäß § 5 DDG</h2><p>' . $zei($f['unternehmen'] ?: $f['inhaber'], $f['zusatz'] ?? '', $f['strasse'] ?? '', $ort) . '</p>';
+	if (!empty($f['inhaber']) && !empty($f['unternehmen']) && $f['inhaber'] !== $f['unternehmen']) {
+		$h .= '<p><strong>Vertreten durch:</strong> ' . esc_html($f['inhaber']) . '</p>';
+	}
+	$kontakt = [];
+	if (!empty($f['telefon'])) {
+		$kontakt[] = 'Telefon: ' . do_shortcode('[dux_firma feld="telefon" link="1"]');
+	}
+	if (!empty($f['email'])) {
+		$kontakt[] = 'E-Mail: ' . do_shortcode('[dux_firma feld="email" link="1"]');
+	}
+	$h .= '<h2>Kontakt</h2><p>' . implode('<br>', $kontakt) . '</p>';
+	if (!empty($f['register'])) {
+		$h .= '<h2>Registereintrag</h2><p>' . esc_html($f['register']) . '</p>';
+	}
+	if (!empty($f['ustid'])) {
+		$h .= '<h2>Umsatzsteuer-ID</h2><p>Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: ' . esc_html($f['ustid']) . '</p>';
+	}
+	$verantwortlich = $f['verantwortlich'] ?: $zei($f['inhaber'] ?: $f['unternehmen'], $f['strasse'] ?? '', $ort);
+	$h .= '<h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2><p>' . ($f['verantwortlich'] ? esc_html($verantwortlich) : $verantwortlich) . '</p>';
+	$h .= '<h2>Verbraucherstreitbeilegung</h2><p>Ich bin nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>';
+	return $h . '</div>';
+});
+
+/* ==========================================================================
+ * 2. SEO: Titel, Beschreibung, Open Graph, JSON-LD
+ * ======================================================================= */
+
+add_action('init', function (): void {
+	foreach (['page', 'post'] as $typ) {
+		foreach (['dux_seo_titel', 'dux_seo_beschreibung'] as $key) {
+			register_post_meta($typ, $key, [
+				'type'          => 'string',
+				'single'        => true,
+				'show_in_rest'  => true,
+				'auth_callback' => fn() => current_user_can('edit_posts'),
+				'sanitize_callback' => 'sanitize_text_field',
+			]);
+		}
+	}
+});
+
+add_action('add_meta_boxes', function (): void {
+	add_meta_box('dux-seo', 'SEO', function (WP_Post $post): void {
+		wp_nonce_field('dux_seo', 'dux_seo_nonce');
+		$titel = (string) get_post_meta($post->ID, 'dux_seo_titel', true);
+		$besch = (string) get_post_meta($post->ID, 'dux_seo_beschreibung', true);
+		echo '<p><label for="dux-seo-titel"><strong>Titel</strong> (leer = Seitentitel)</label><input id="dux-seo-titel" name="dux_seo_titel" class="widefat" maxlength="70" value="' . esc_attr($titel) . '"></p>';
+		echo '<p><label for="dux-seo-beschreibung"><strong>Meta-Beschreibung</strong> (120–160 Zeichen)</label><textarea id="dux-seo-beschreibung" name="dux_seo_beschreibung" class="widefat" rows="3" maxlength="200">' . esc_textarea($besch) . '</textarea></p>';
+	}, ['page', 'post'], 'side');
+});
+
+add_action('save_post', function (int $post_id): void {
+	if (!isset($_POST['dux_seo_nonce']) || !wp_verify_nonce(sanitize_key($_POST['dux_seo_nonce']), 'dux_seo')) {
+		return;
+	}
+	if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE || !current_user_can('edit_post', $post_id)) {
+		return;
+	}
+	foreach (['dux_seo_titel', 'dux_seo_beschreibung'] as $key) {
+		$wert = sanitize_text_field(wp_unslash($_POST[$key] ?? ''));
+		$wert === '' ? delete_post_meta($post_id, $key) : update_post_meta($post_id, $key, $wert);
+	}
+});
+
+function dux_seo_beschreibung(): string {
+	if (is_singular()) {
+		$eigen = (string) get_post_meta((int) get_queried_object_id(), 'dux_seo_beschreibung', true);
+		if ($eigen !== '') {
+			return $eigen;
+		}
+		if (!is_front_page()) {
+			$excerpt = wp_strip_all_tags(get_the_excerpt(get_queried_object_id()));
+			if ($excerpt !== '') {
+				return wp_html_excerpt($excerpt, 158, '…');
+			}
+		}
+	}
+	return (string) dux_firma('beschreibung');
+}
+
+add_filter('pre_get_document_title', function (string $titel): string {
+	if (is_singular()) {
+		$eigen = (string) get_post_meta((int) get_queried_object_id(), 'dux_seo_titel', true);
+		if ($eigen !== '') {
+			return $eigen;
+		}
+	}
+	return $titel;
+});
+
+add_filter('document_title_separator', fn(): string => '·');
+
+add_action('wp_head', function (): void {
+	$besch = dux_seo_beschreibung();
+	$url   = is_singular() ? (string) get_permalink() : home_url(add_query_arg([]));
+	$titel = wp_get_document_title();
+	$tags  = [
+		['name', 'description', $besch],
+		['property', 'og:type', is_singular('post') ? 'article' : 'website'],
+		['property', 'og:locale', 'de_DE'],
+		['property', 'og:site_name', (string) dux_firma('name')],
+		['property', 'og:title', $titel],
+		['property', 'og:description', $besch],
+		['property', 'og:url', $url],
+		['name', 'twitter:card', 'summary_large_image'],
+	];
+	if (is_singular() && has_post_thumbnail()) {
+		$tags[] = ['property', 'og:image', (string) get_the_post_thumbnail_url(null, 'large')];
+	} elseif ($icon = get_site_icon_url(512)) {
+		$tags[] = ['property', 'og:image', $icon];
+	}
+	foreach ($tags as [$attr, $key, $wert]) {
+		if ($wert !== '') {
+			printf("<meta %s=\"%s\" content=\"%s\">\n", $attr, esc_attr($key), esc_attr($wert));
+		}
+	}
+	if (is_front_page()) {
+		echo '<script type="application/ld+json">' . wp_json_encode(dux_json_ld(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "</script>\n";
+	}
+}, 1);
+
+function dux_json_ld(): array {
+	$f    = dux_firma();
+	$data = [
+		'@context'    => 'https://schema.org',
+		'@type'       => 'ProfessionalService',
+		'@id'         => home_url('/#organisation'),
+		'name'        => $f['name'],
+		'url'         => home_url('/'),
+		'description' => $f['beschreibung'] ?: get_bloginfo('description'),
+		'areaServed'  => array_values(array_filter(array_map(
+			fn($o) => ['@type' => 'City', 'name' => trim($o)],
+			explode(',', (string) $f['gebiet'])
+		), fn($o) => $o['name'] !== '')),
+		'knowsAbout'  => ['Webentwicklung', 'Softwareentwicklung', 'IT-Betreuung', 'Windows', 'Linux', 'Open Source'],
+	];
+	if (!empty($f['email'])) {
+		$data['email'] = $f['email'];
+	}
+	if (!empty($f['telefon'])) {
+		$data['telephone'] = $f['telefon'];
+	}
+	if (!empty($f['ort'])) {
+		$data['address'] = array_filter([
+			'@type'           => 'PostalAddress',
+			'streetAddress'   => $f['strasse'] ?? '',
+			'postalCode'      => $f['plz'] ?? '',
+			'addressLocality' => $f['ort'],
+			'addressCountry'  => 'DE',
+		]);
+	}
+	if (!empty($f['inhaber'])) {
+		$data['founder'] = ['@type' => 'Person', 'name' => $f['inhaber']];
+	}
+	if ($logo = get_site_icon_url(512)) {
+		$data['logo'] = $logo;
+	}
+	$same = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) ($f['sameas'] ?? '')))));
+	if ($same) {
+		$data['sameAs'] = array_map('esc_url_raw', $same);
+	}
+	return $data;
+}
+
+/* Kern-Sitemap ohne Benutzer-Sitemap (verrät sonst Login-Namen). */
+add_filter('wp_sitemaps_add_provider', fn($provider, string $name) => $name === 'users' ? false : $provider, 10, 2);
+add_filter('wp_sitemaps_taxonomies', fn(array $tax): array => array_diff_key($tax, ['post_format' => 1]));
+
+/* ==========================================================================
+ * 3. Härtung & Aufräumen
+ * ======================================================================= */
+
+if (!defined('DISALLOW_FILE_EDIT')) {
+	define('DISALLOW_FILE_EDIT', true);
+}
+
+add_filter('xmlrpc_enabled', '__return_false');
+add_action('plugins_loaded', function (): void {
+	if (defined('XMLRPC_REQUEST') && XMLRPC_REQUEST) {
+		status_header(403);
+		exit('XML-RPC ist deaktiviert.');
+	}
+}, 0);
+add_filter('xmlrpc_methods', fn(): array => []);
+add_filter('wp_headers', function (array $h): array {
+	unset($h['X-Pingback']);
+	$h['X-Content-Type-Options'] = 'nosniff';
+	$h['Referrer-Policy']        = 'strict-origin-when-cross-origin';
+	$h['X-Frame-Options']        = 'SAMEORIGIN';
+	$h['Permissions-Policy']     = 'camera=(), microphone=(), geolocation=(), interest-cohort=()';
+	return $h;
+});
+
+remove_action('wp_head', 'wp_generator');
+remove_action('wp_head', 'rsd_link');
+remove_action('wp_head', 'wlwmanifest_link');
+remove_action('wp_head', 'wp_shortlink_wp_head');
+remove_action('wp_head', 'print_emoji_detection_script', 7);
+remove_action('wp_print_styles', 'print_emoji_styles');
+remove_action('admin_print_scripts', 'print_emoji_detection_script');
+remove_action('admin_print_styles', 'print_emoji_styles');
+add_filter('emoji_svg_url', '__return_false');
+add_filter('the_generator', fn(): string => '');
+
+/* Benutzer-Aufzählung verhindern: ?author=1 und /wp/v2/users für Gäste. */
+add_action('template_redirect', function (): void {
+	if (is_author() || isset($_GET['author'])) {
+		wp_safe_redirect(home_url('/'), 301);
+		exit;
+	}
+}, 0);
+add_filter('rest_endpoints', function (array $e): array {
+	if (!is_user_logged_in()) {
+		unset($e['/wp/v2/users'], $e['/wp/v2/users/(?P<id>[\d]+)']);
+	}
+	return $e;
+});
+
+/* Generische Login-Fehlermeldung. */
+add_filter('login_errors', fn(): string => 'Anmeldung fehlgeschlagen.');
+
+/* ---- Kommentare komplett aus ------------------------------------------- */
+
+add_action('init', function (): void {
+	foreach (get_post_types() as $typ) {
+		if (post_type_supports($typ, 'comments')) {
+			remove_post_type_support($typ, 'comments');
+			remove_post_type_support($typ, 'trackbacks');
+		}
+	}
+}, 100);
+add_filter('comments_open', '__return_false', 20);
+add_filter('pings_open', '__return_false', 20);
+add_filter('comments_array', fn(): array => [], 10);
+add_filter('feed_links_show_comments_feed', '__return_false');
+add_action('admin_menu', function (): void {
+	remove_menu_page('edit-comments.php');
+	remove_submenu_page('options-general.php', 'options-discussion.php');
+});
+add_action('admin_bar_menu', fn(WP_Admin_Bar $bar) => $bar->remove_node('comments'), 100);
+add_action('admin_init', function (): void {
+	global $pagenow;
+	if (in_array($pagenow, ['edit-comments.php', 'options-discussion.php'], true)) {
+		wp_safe_redirect(admin_url());
+		exit;
+	}
+	remove_meta_box('dashboard_recent_comments', 'dashboard', 'normal');
+});
+
+/* ---- SVG-Upload nur für Admins, mit Prüfung ---------------------------- */
+
+add_filter('upload_mimes', function (array $mimes): array {
+	if (current_user_can('manage_options')) {
+		$mimes['svg'] = 'image/svg+xml';
+	}
+	return $mimes;
+});
+
+add_filter('wp_check_filetype_and_ext', function (array $data, string $file, string $filename) {
+	if (str_ends_with(strtolower($filename), '.svg') && current_user_can('manage_options')) {
+		$data['ext']  = 'svg';
+		$data['type'] = 'image/svg+xml';
+		$data['proper_filename'] = false;
+	}
+	return $data;
+}, 10, 3);
+
+add_filter('wp_handle_upload_prefilter', function (array $file): array {
+	if (!str_ends_with(strtolower($file['name'] ?? ''), '.svg')) {
+		return $file;
+	}
+	if (!current_user_can('manage_options')) {
+		$file['error'] = 'SVG-Uploads sind nur für Administratoren erlaubt.';
+		return $file;
+	}
+	$inhalt = (string) file_get_contents($file['tmp_name']);
+	$verboten = '/<\s*script|<\s*foreignObject|\son[a-z]+\s*=|javascript\s*:|<!ENTITY|xlink:href\s*=\s*["\']\s*(?!#)|<\s*iframe|<\s*embed|<\s*object/i';
+	if (preg_match($verboten, $inhalt)) {
+		$file['error'] = 'Diese SVG enthält Skripte, Event-Handler oder externe Verweise und wurde aus Sicherheitsgründen abgelehnt.';
+	}
+	return $file;
+});
+
+/* ==========================================================================
+ * 4. E-Mail über SMTP (Konfiguration in wp-config.php)
+ * ======================================================================= */
+
+add_action('phpmailer_init', function ($mailer): void {
+	if (!defined('DUX_SMTP_HOST')) {
+		return;
+	}
+	$port = defined('DUX_SMTP_PORT') ? (int) DUX_SMTP_PORT : 587;
+	$mailer->isSMTP();
+	$mailer->Host       = (string) DUX_SMTP_HOST;
+	$mailer->Port       = $port;
+	$mailer->SMTPSecure = $port === 465 ? 'ssl' : 'tls';
+	$mailer->SMTPAuth   = defined('DUX_SMTP_USER');
+	if ($mailer->SMTPAuth) {
+		$mailer->Username = (string) DUX_SMTP_USER;
+		$mailer->Password = defined('DUX_SMTP_PASS') ? (string) DUX_SMTP_PASS : '';
+	}
+	if (defined('DUX_SMTP_FROM')) {
+		$mailer->setFrom((string) DUX_SMTP_FROM, (string) dux_firma('name'), false);
+	}
+});
+
+add_filter('wp_mail_from', fn(string $from): string => defined('DUX_SMTP_FROM') ? (string) DUX_SMTP_FROM : $from);
+add_filter('wp_mail_from_name', fn(): string => (string) dux_firma('name'));
+
+/* ==========================================================================
+ * 5. Kontaktformular (Honeypot + Zeitsperre + Ratenlimit, ohne Google)
+ * ======================================================================= */
+
+function dux_kontakt_token(int $zeit): string {
+	return $zeit . '.' . substr(hash_hmac('sha256', (string) $zeit, wp_salt('nonce')), 0, 20);
+}
+
+add_shortcode('dux_kontakt', function (): string {
+	$status = sanitize_key($_GET['kontakt'] ?? '');
+	$h = '';
+	if ($status === 'ok') {
+		$h .= '<p class="dux-form-status is-ok" role="status">Danke! Ihre Nachricht ist angekommen. Ich melde mich innerhalb eines Werktags.</p>';
+	} elseif ($status !== '') {
+		$texte = [
+			'pflicht'   => 'Bitte füllen Sie Name, E-Mail und Nachricht aus und bestätigen Sie den Datenschutzhinweis.',
+			'email'     => 'Die E-Mail-Adresse scheint nicht zu stimmen.',
+			'schnell'   => 'Das ging etwas zu schnell. Bitte senden Sie das Formular noch einmal ab.',
+			'limit'     => 'Zu viele Anfragen in kurzer Zeit. Bitte versuchen Sie es später noch einmal oder schreiben Sie direkt eine E-Mail.',
+			'versand'   => 'Die Nachricht konnte nicht versendet werden. Bitte schreiben Sie direkt an ' . esc_html(antispambot((string) dux_firma('email'))) . '.',
+		];
+		$h .= '<p class="dux-form-status is-fehler" role="alert">' . ($texte[$status] ?? 'Da ist etwas schiefgelaufen. Bitte versuchen Sie es noch einmal.') . '</p>';
+	}
+	$datenschutz = get_privacy_policy_url();
+	$h .= '<form class="dux-form" method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+	$h .= '<input type="hidden" name="action" value="dux_kontakt">';
+	$h .= '<input type="hidden" name="dux_t" value="' . esc_attr(dux_kontakt_token(time())) . '">';
+	$h .= '<input type="hidden" name="dux_zurueck" value="' . esc_url(get_permalink() ?: home_url('/')) . '">';
+	$h .= '<div class="dux-form-hp" aria-hidden="true"><label for="dux-website">Website</label><input type="text" id="dux-website" name="website" tabindex="-1" autocomplete="off"></div>';
+	$h .= '<div class="dux-form-reihe"><p><label for="dux-name">Name</label><input id="dux-name" name="dux_name" type="text" required autocomplete="name" maxlength="120"></p>';
+	$h .= '<p><label for="dux-email">E-Mail</label><input id="dux-email" name="dux_email" type="email" required autocomplete="email" maxlength="200"></p></div>';
+	$h .= '<p><label for="dux-firma">Firma <span>(optional)</span></label><input id="dux-firma" name="dux_firma" type="text" autocomplete="organization" maxlength="160"></p>';
+	$h .= '<p><label for="dux-thema">Worum geht es?</label><select id="dux-thema" name="dux_thema"><option>Website</option><option>Software</option><option>IT-Betreuung</option><option>Etwas anderes</option></select></p>';
+	$h .= '<p><label for="dux-nachricht">Nachricht</label><textarea id="dux-nachricht" name="dux_nachricht" rows="5" required maxlength="5000"></textarea></p>';
+	$h .= '<p class="dux-form-check"><input id="dux-ds" name="dux_ds" type="checkbox" value="1" required><label for="dux-ds">Ich bin einverstanden, dass meine Angaben zur Beantwortung meiner Anfrage verarbeitet werden.' . ($datenschutz ? ' Details in der <a href="' . esc_url($datenschutz) . '">Datenschutzerklärung</a>.' : '') . '</label></p>';
+	$h .= '<p><button type="submit" class="wp-element-button">Nachricht senden →</button></p>';
+	return $h . '</form>';
+});
+
+function dux_kontakt_handler(): void {
+	$zurueck = wp_validate_redirect(esc_url_raw(wp_unslash($_POST['dux_zurueck'] ?? '')), '') ?: home_url('/');
+	$fertig  = static function (string $status) use ($zurueck): never {
+		wp_safe_redirect(add_query_arg('kontakt', $status, $zurueck) . '#kontakt', 303);
+		exit;
+	};
+
+	// Honeypot: Bots bekommen „ok“, damit sie nichts lernen.
+	if (!empty($_POST['website'])) {
+		$fertig('ok');
+	}
+
+	// Zeitsperre: Token muss gültig, mindestens 3 s und höchstens 1 Tag alt sein.
+	$token = sanitize_text_field(wp_unslash($_POST['dux_t'] ?? ''));
+	[$zeit] = array_pad(explode('.', $token), 1, '0');
+	$zeit  = (int) $zeit;
+	if (!hash_equals(dux_kontakt_token($zeit), $token) || time() - $zeit < 3 || time() - $zeit > DAY_IN_SECONDS) {
+		$fertig('schnell');
+	}
+
+	// Ratenlimit: 5 Nachrichten pro Stunde und IP (nur als Hash gespeichert).
+	$ip_hash = 'dux_rl_' . substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . wp_salt('auth')), 0, 24);
+	$anzahl  = (int) get_transient($ip_hash);
+	if ($anzahl >= 5) {
+		$fertig('limit');
+	}
+
+	$name      = sanitize_text_field(wp_unslash($_POST['dux_name'] ?? ''));
+	$email     = sanitize_email(wp_unslash($_POST['dux_email'] ?? ''));
+	$firma     = sanitize_text_field(wp_unslash($_POST['dux_firma'] ?? ''));
+	$thema     = sanitize_text_field(wp_unslash($_POST['dux_thema'] ?? ''));
+	$nachricht = sanitize_textarea_field(wp_unslash($_POST['dux_nachricht'] ?? ''));
+
+	if ($name === '' || $nachricht === '' || empty($_POST['dux_ds'])) {
+		$fertig('pflicht');
+	}
+	if (!is_email($email)) {
+		$fertig('email');
+	}
+
+	set_transient($ip_hash, $anzahl + 1, HOUR_IN_SECONDS);
+
+	$an      = (string) dux_firma('email');
+	$betreff = sprintf('[%s] Anfrage %s von %s', dux_firma('name'), $thema, $name);
+	$text    = "Name: {$name}\nE-Mail: {$email}\nFirma: " . ($firma ?: '–') . "\nThema: {$thema}\n\n{$nachricht}\n\n—\nGesendet über " . home_url('/');
+	$ok      = wp_mail($an, $betreff, $text, ['Reply-To: ' . $name . ' <' . $email . '>']);
+	$fertig($ok ? 'ok' : 'versand');
+}
+add_action('admin_post_nopriv_dux_kontakt', 'dux_kontakt_handler');
+add_action('admin_post_dux_kontakt', 'dux_kontakt_handler');
+
+/* ==========================================================================
+ * 6. Weiterleitungen (301)
+ * ======================================================================= */
+
+function dux_redirects_roh(): string {
+	$roh = get_option(DUX_OPT_REDIR, null);
+	return $roh === null ? "/aboutme/ -> /#ueber\n/tattoomate/ -> /#referenzen" : (string) $roh;
+}
+
+function dux_redirects(): array {
+	$regeln = [];
+	foreach (preg_split('/\R/', dux_redirects_roh()) as $zeile) {
+		if (!str_contains($zeile, '->')) {
+			continue;
+		}
+		[$von, $nach] = array_map('trim', explode('->', $zeile, 2));
+		if ($von !== '' && $nach !== '') {
+			$regeln['/' . trim($von, '/')] = $nach;
+		}
+	}
+	return $regeln;
+}
+
+add_action('template_redirect', function (): void {
+	$pfad = '/' . trim((string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+	$ziel = dux_redirects()[$pfad] ?? null;
+	if ($ziel === null) {
+		return;
+	}
+	$ziel = str_starts_with($ziel, 'http') ? $ziel : home_url($ziel);
+	wp_redirect(esc_url_raw($ziel), 301, 'Dux Aquila');
+	exit;
+}, 1);
