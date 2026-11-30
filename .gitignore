@@ -44,4 +44,4 @@ Thumbs.db
 desktop.ini
 
 # Claude
-.claude/settings.local.json*.zip
+.claude/settings.local.json
