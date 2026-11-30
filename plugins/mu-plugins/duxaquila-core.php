@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Dux Aquila Core
- * Description: Firmendaten, Impressum, SEO & JSON-LD, Kontaktformular, SMTP, Weiterleitungen und Härtung für duxaquila.de.
- * Version: 1.0.0
+ * Description: Firmendaten, Impressum, SEO & JSON-LD, Kontaktformular, SMTP, Weiterleitungen und Härtung für duxaquila.de. Ersetzt Yoast, Complianz, reCAPTCHA, Akismet und WP Mail SMTP.
+ * Version: 1.1.0
  * Requires PHP: 8.1
  * Author: DuxAquila
  * Author URI: https://duxaquila.de/
@@ -14,7 +14,8 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-const DUX_CORE_VERSION = '1.0.0';
+const DUX_CORE_VERSION = '1.1.0';
+const DUX_OPT_FAVICON  = 'dux_favicon_svg';
 const DUX_OPT_FIRMA    = 'dux_firma';
 const DUX_OPT_REDIR    = 'dux_redirects';
 
@@ -77,6 +78,13 @@ add_action('admin_init', function (): void {
 			return $out;
 		},
 	]);
+	register_setting('dux_firma', DUX_OPT_FAVICON, [
+		'type'              => 'integer',
+		'sanitize_callback' => function ($v): int {
+			$id = absint($v);
+			return ($id && get_post_mime_type($id) === 'image/svg+xml') ? $id : 0;
+		},
+	]);
 	register_setting('dux_firma', DUX_OPT_REDIR, [
 		'type'              => 'string',
 		'sanitize_callback' => fn($v): string => sanitize_textarea_field((string) $v),
@@ -110,6 +118,16 @@ function dux_firma_seite(): void {
 		}
 		echo '</td></tr>';
 	}
+	$fav_id  = (int) get_option(DUX_OPT_FAVICON, 0);
+	$fav_url = $fav_id ? (string) wp_get_attachment_url($fav_id) : '';
+	echo '<tr><th scope="row">Logo</th><td><p>Das Logo im Header änderst du unter <a href="' . esc_url(admin_url('site-editor.php')) . '">Design → Editor</a> → Informationen → <em>Website-Logo</em> (SVG, PNG oder JPG). Ohne eigenes Logo zeigt das Theme den Knoten.</p></td></tr>';
+	echo '<tr><th scope="row">Favicon (SVG)</th><td>';
+	echo '<input type="hidden" id="dux-favicon" name="' . DUX_OPT_FAVICON . '" value="' . esc_attr((string) $fav_id) . '">';
+	echo '<div id="dux-favicon-vorschau" style="width:64px;height:64px;border:1px solid #c3c4c7;border-radius:4px;display:flex;align-items:center;justify-content:center;background:#f6f7f7;margin-bottom:8px">' . ($fav_url ? '<img src="' . esc_url($fav_url) . '" alt="" style="max-width:56px;max-height:56px">' : '<span style="color:#787c82;font-size:11px">Theme</span>') . '</div>';
+	echo '<button type="button" class="button" id="dux-favicon-waehlen">SVG auswählen</button> ';
+	echo '<button type="button" class="button-link button-link-delete" id="dux-favicon-weg"' . ($fav_id ? '' : ' hidden') . '>Entfernen</button>';
+	echo '<p class="description">Wird im Browser-Tab angezeigt. Leer = Knoten aus dem Theme. Für Handy-Startbildschirm und Link-Vorschauen zusätzlich unter Design → Editor → Informationen ein <em>Website-Icon</em> (PNG, 512 × 512) setzen – WordPress akzeptiert dort kein SVG.</p>';
+	echo '</td></tr>';
 	echo '<tr><th scope="row"><label for="dux-redirects">Weiterleitungen (301)</label></th><td>';
 	echo '<textarea id="dux-redirects" name="' . DUX_OPT_REDIR . '" rows="5" class="large-text code">' . esc_textarea(dux_redirects_roh()) . '</textarea>';
 	echo '<p class="description">Eine Regel pro Zeile: <code>/alter-pfad/ -&gt; /neues-ziel/</code>. Ziel darf auch eine volle URL oder ein Anker sein (<code>/#ueber</code>).</p>';
@@ -129,6 +147,43 @@ define( \'DUX_SMTP_FROM\', \'website@duxaquila.de\' );</pre>';
 }
 
 /* ---- Shortcodes für Firmendaten ---------------------------------------- */
+
+add_action('admin_enqueue_scripts', function (string $hook): void {
+	if ($hook !== 'settings_page_dux-firma') {
+		return;
+	}
+	wp_enqueue_media();
+	wp_add_inline_script('media-editor', <<<'JS'
+document.addEventListener('DOMContentLoaded', () => {
+	const feld = document.getElementById('dux-favicon');
+	const vorschau = document.getElementById('dux-favicon-vorschau');
+	const weg = document.getElementById('dux-favicon-weg');
+	let rahmen;
+	document.getElementById('dux-favicon-waehlen')?.addEventListener('click', () => {
+		rahmen ??= wp.media({ title: 'Favicon (SVG) wählen', button: { text: 'Als Favicon verwenden' }, library: { type: 'image/svg+xml' }, multiple: false });
+		rahmen.off('select').on('select', () => {
+			const a = rahmen.state().get('selection').first().toJSON();
+			if (a.mime !== 'image/svg+xml') { alert('Bitte eine SVG-Datei wählen.'); return; }
+			feld.value = a.id;
+			vorschau.innerHTML = '<img src="' + a.url + '" alt="" style="max-width:56px;max-height:56px">';
+			weg.hidden = false;
+		});
+		rahmen.open();
+	});
+	weg?.addEventListener('click', () => {
+		feld.value = '';
+		vorschau.innerHTML = '<span style="color:#787c82;font-size:11px">Theme</span>';
+		weg.hidden = true;
+	});
+});
+JS);
+});
+
+/** URL des SVG-Favicons aus den Firmendaten (leer = keins gesetzt). Wird vom Theme genutzt. */
+function dux_favicon_svg_url(): string {
+	$id = (int) get_option(DUX_OPT_FAVICON, 0);
+	return $id ? (string) wp_get_attachment_url($id) : '';
+}
 
 add_shortcode('dux_firma', function ($atts): string {
 	$a    = shortcode_atts(['feld' => 'name', 'link' => '0'], $atts);
@@ -435,6 +490,28 @@ add_filter('wp_handle_upload_prefilter', function (array $file): array {
 	}
 	return $file;
 });
+
+/* Breite/Höhe aus viewBox lesen, damit SVGs als Logo korrekt skaliert werden. */
+add_filter('wp_generate_attachment_metadata', function (array $meta, int $id): array {
+	if (get_post_mime_type($id) !== 'image/svg+xml') {
+		return $meta;
+	}
+	$datei = get_attached_file($id);
+	$svg   = $datei && is_readable($datei) ? (string) file_get_contents($datei) : '';
+	$w = $h = 0;
+	if (preg_match('/viewBox\s*=\s*["\']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i', $svg, $m)) {
+		[$w, $h] = [(int) round((float) $m[1]), (int) round((float) $m[2])];
+	} elseif (preg_match('/<svg[^>]*\swidth="([\d.]+)[^"]*"[^>]*\sheight="([\d.]+)/i', $svg, $m)) {
+		[$w, $h] = [(int) round((float) $m[1]), (int) round((float) $m[2])];
+	}
+	if ($w > 0 && $h > 0) {
+		$meta['width']  = $w;
+		$meta['height'] = $h;
+		$meta['file']   = _wp_relative_upload_path($datei);
+		$meta['sizes']  = [];
+	}
+	return $meta;
+}, 10, 2);
 
 /* ==========================================================================
  * 4. E-Mail über SMTP (Konfiguration in wp-config.php)

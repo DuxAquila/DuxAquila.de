@@ -43,9 +43,14 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 /* ---- Header ----------------------------------------------------------- */
 .dux-header { border-bottom: 1px solid var(--dux-linie); padding-block: 1.1rem; }
 .dux-header-inner { gap: 1rem 2rem; }
-.dux-logo { display: inline-flex; align-items: center; gap: 0.75rem; color: var(--dux-text); text-decoration: none !important; min-height: 44px; }
-.dux-logo-mark { color: var(--dux-bronze); flex: none; }
-.dux-logo-text { font-family: var(--dux-cond); font-weight: 700; font-size: 1.3rem; letter-spacing: 0.16em; }
+.dux-logo { gap: 0.75rem; align-items: center; }
+.dux-logo-mark { color: var(--dux-bronze); flex: none; margin: 0; line-height: 0; }
+.dux-logo-mark a { display: inline-flex; color: inherit; }
+.dux-logo-mark svg { width: 32px; height: 32px; display: block; }
+.dux-logo-mark img { height: 32px !important; width: auto; max-width: 200px; display: block; }
+.dux-logo-text { margin: 0; font-family: var(--dux-cond); font-weight: 700; font-size: 1.3rem; letter-spacing: 0.16em; text-transform: uppercase; line-height: 1; }
+.dux-logo-text a { color: var(--dux-text); text-decoration: none !important; display: inline-flex; align-items: center; min-height: 44px; }
+.dux-logo-text a:hover { color: var(--dux-bronze); }
 .dux-nav .wp-block-navigation-item__content { padding-block: 0.6rem; }
 .dux-nav .wp-block-navigation-item__content:hover { color: var(--dux-bronze); text-decoration: none; }
 .dux-nav .wp-block-navigation__container { gap: 0.4rem 1.75rem; }

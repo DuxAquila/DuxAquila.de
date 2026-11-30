@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-const DUX_THEME_VERSION = '1.0.0';
+const DUX_THEME_VERSION = '1.1.0';
 
 add_action('after_setup_theme', function (): void {
 	add_theme_support('editor-styles');
@@ -38,9 +38,37 @@ add_action('init', function (): void {
 	register_block_style('core/paragraph', ['name' => 'rune', 'label' => 'Rune']);
 });
 
-/* Favicon aus dem Theme, solange kein Website-Icon gesetzt ist. */
-add_action('wp_head', function (): void {
-	if (!has_site_icon()) {
-		printf('<link rel="icon" href="%s" type="image/svg+xml">' . "\n", esc_url(get_theme_file_uri('assets/img/icon.svg')));
+/*
+ * Logo: Ist unter Design → Editor → Informationen kein Website-Logo gesetzt,
+ * zeigt der Block „Website-Logo“ den Knoten aus dem Theme.
+ */
+add_filter('render_block_core/site-logo', function (string $html, array $block): string {
+	if (trim($html) !== '') {
+		return $html;
 	}
-});
+	$svg = (string) file_get_contents(get_theme_file_path('assets/img/logo-mark.svg'));
+	$cls = trim('wp-block-site-logo ' . ($block['attrs']['className'] ?? ''));
+	return sprintf(
+		'<div class="%s"><a href="%s" class="custom-logo-link" rel="home" aria-label="%s">%s</a></div>',
+		esc_attr($cls),
+		esc_url(home_url('/')),
+		esc_attr(get_bloginfo('name') . ' – zur Startseite'),
+		$svg
+	);
+}, 10, 2);
+
+/*
+ * Favicon:
+ * 1. SVG-Favicon aus Einstellungen → Firmendaten (mu-plugin), falls gesetzt.
+ * 2. Sonst: ist kein Website-Icon (PNG) gesetzt, das Knoten-SVG aus dem Theme.
+ * Ein gesetztes Website-Icon (PNG) bleibt für Handy-Startbildschirm und Link-Vorschauen aktiv.
+ */
+add_action('wp_head', function (): void {
+	$svg = function_exists('dux_favicon_svg_url') ? dux_favicon_svg_url() : '';
+	if ($svg === '' && !has_site_icon()) {
+		$svg = get_theme_file_uri('assets/img/icon.svg');
+	}
+	if ($svg !== '') {
+		printf('<link rel="icon" href="%s" type="image/svg+xml" sizes="any">' . "\n", esc_url($svg));
+	}
+}, 100);
