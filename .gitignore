@@ -1,1 +1,47 @@
+# Release-Pakete
 *.zip
+/rel/
+/dist/
+
+# Abhängigkeiten / Build
+node_modules/
+vendor/
+.npm/
+*.log
+
+# Lokale WordPress-Testinstallation & Konfiguration
+/site/
+/wordpress/
+wp-config.php
+wp-content/uploads/
+wp-content/database/
+*.sqlite
+*.sqlite3
+.ht.sqlite
+debug.log
+
+# Geheimnisse
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Screenshots & Testartefakte (screenshot.png des Themes bleibt erhalten)
+/shots/
+/tmp/
+playwright-report/
+test-results/
+
+# Editoren & Betriebssysteme
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude
+.claude/settings.local.json*.zip
