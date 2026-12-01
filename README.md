@@ -7,7 +7,7 @@ Ohne Page Builder, ohne externe Schriften, ohne Tracking, ohne Cookie-Banner. Zi
 | Teil | Pfad | Version |
 | --- | --- | --- |
 | Block-Theme | `themes/duxaquila/` | 1.2.0 |
-| mu-plugin | `plugins/mu-plugins/duxaquila-core.php` | 1.3.0 |
+| mu-plugin | `plugins/mu-plugins/duxaquila-core.php` | 1.4.0 |
 
 ## Voraussetzungen
 
@@ -50,7 +50,7 @@ Ersetzt Yoast SEO, Complianz, reCAPTCHA, Akismet, WP Mail SMTP und Enhanced Medi
 
 - **Firmendaten** als zentrale Quelle für Impressum, Footer, Kontaktformular und JSON-LD.
   Wechsel der Rechtsform (z. B. zur Future Mate UG) = Formularänderung, kein Umbau.
-- **SEO:** Titel und Meta-Beschreibung je Seite, Open Graph, JSON-LD `ProfessionalService` mit Servicegebiet, Kern-Sitemap ohne Benutzer-Sitemap.
+- **SEO:** Titel und Meta-Beschreibung je Seite, Open Graph, JSON-LD `ProfessionalService` mit Servicegebiet, Kern-Sitemap ohne Benutzer-Sitemap und ohne weitergeleitete Adressen.
 - **Kontaktformular** `[dux_kontakt]` ohne Drittanbieter:
   - Honeypot, signierte Zeitsperre (3 s bis 24 h), Einmal-Token, Ratenlimit 5/h je IP (nur als Hash)
   - lehnt Code ab: HTML-/Script-/PHP-Tags, Event-Handler, `javascript:`, Template- und Shell-Konstrukte, `eval(` & Co., mehr als zwei Links
@@ -134,6 +134,7 @@ Theme und mu-plugin per Symlink nach `wp-content/themes/duxaquila` bzw. `wp-cont
 - **1.0.0** – Erste Version.
 
 ### mu-plugin
+- **1.4.0** – Adressen aus der Weiterleitungsliste fliegen automatisch aus der Sitemap.
 - **1.3.0** – SMTP-Einstellungen im Backend, verschlüsseltes Passwort, Test-Mail mit Fehlermeldung.
 - **1.2.0** – Kontaktformular gehärtet: Code- und Link-Filter, Einmal-Token, serverseitige Längengrenze, `text/plain`.
 - **1.1.0** – Favicon-Auswahl (SVG), SVG-Metadaten.

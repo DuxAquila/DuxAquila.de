@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Dux Aquila Core
  * Description: Firmendaten, Impressum, SEO & JSON-LD, Kontaktformular, SMTP, Weiterleitungen und Härtung für duxaquila.de. Ersetzt Yoast, Complianz, reCAPTCHA, Akismet und WP Mail SMTP.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Requires PHP: 8.1
  * Author: DuxAquila
  * Author URI: https://duxaquila.de/
@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-const DUX_CORE_VERSION = '1.3.0';
+const DUX_CORE_VERSION = '1.4.0';
 const DUX_OPT_SMTP     = 'dux_smtp';
 const DUX_OPT_FAVICON  = 'dux_favicon_svg';
 const DUX_OPT_FIRMA    = 'dux_firma';
@@ -881,6 +881,34 @@ function dux_redirects(): array {
 	}
 	return $regeln;
 }
+
+/** IDs von Seiten/Beiträgen, deren Adresse in der Weiterleitungsliste steht. */
+function dux_redirect_post_ids(): array {
+	static $ids = null;
+	if ($ids !== null) {
+		return $ids;
+	}
+	$ids = [];
+	foreach (array_keys(dux_redirects()) as $pfad) {
+		if ($pfad === '/') {
+			continue;
+		}
+		$id = url_to_postid(home_url(trailingslashit($pfad)));
+		if ($id > 0) {
+			$ids[] = $id;
+		}
+	}
+	return $ids = array_values(array_unique($ids));
+}
+
+/* Weitergeleitete Adressen gehören nicht in die Sitemap – Google soll nur echte Ziele sehen. */
+add_filter('wp_sitemaps_posts_query_args', function (array $args): array {
+	$ids = dux_redirect_post_ids();
+	if ($ids) {
+		$args['post__not_in'] = array_values(array_unique(array_merge((array) ($args['post__not_in'] ?? []), $ids)));
+	}
+	return $args;
+});
 
 add_action('template_redirect', function (): void {
 	$pfad = '/' . trim((string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
