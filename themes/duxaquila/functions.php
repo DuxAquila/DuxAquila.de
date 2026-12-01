@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-const DUX_THEME_VERSION = '1.5.0';
+const DUX_THEME_VERSION = '1.6.0';
 
 add_action('after_setup_theme', function (): void {
 	add_theme_support('editor-styles');

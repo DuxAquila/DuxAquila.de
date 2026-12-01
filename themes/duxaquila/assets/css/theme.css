@@ -302,3 +302,9 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .dux-zeitstrahl code { display: block; font-family: var(--dux-mono); font-size: 0.8125rem; color: var(--dux-bronze); background: none; padding: 0; margin-bottom: 0.35rem; }
 .dux-zeitstrahl strong { display: block; font-family: var(--dux-cond); font-weight: 600; font-size: 1.375rem; color: var(--dux-text); margin-bottom: 0.35rem; }
 .dux-seitenkopf .dux-ueber-text .dux-lead strong { color: var(--dux-text); font-weight: 500; }
+
+/* Fließtext-Liste (Betreuung) */
+.dux-punkte { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; gap: 0.6rem; color: var(--dux-weich); }
+.dux-punkte li { position: relative; padding-left: 1.25rem; }
+.dux-punkte li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; background: var(--dux-bronze); transform: rotate(45deg); }
+.dux-punkte strong { color: var(--dux-text); font-weight: 500; }

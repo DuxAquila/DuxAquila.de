@@ -28,7 +28,7 @@
 <!-- /wp:button -->
 
 <!-- wp:button {"className":"is-style-rahmen"} -->
-<div class="wp-block-button is-style-rahmen"><a class="wp-block-button__link wp-element-button" href="/#check">Betreuungs-Check</a></div>
+<div class="wp-block-button is-style-rahmen"><a class="wp-block-button__link wp-element-button" href="/betreuung/#check">Betreuungs-Check</a></div>
 <!-- /wp:button --></div>
 <!-- /wp:buttons --></div>
 <!-- /wp:group --></section>
@@ -120,7 +120,7 @@
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
-<p>Nicht jedes System lohnt sich aus der Ferne. Ob Fernwartung bei Ihnen passt, klären wir, bevor sie eingerichtet wird. <a href="/#check">Zum Betreuungs-Check →</a></p>
+<p>Nicht jedes System lohnt sich aus der Ferne. Ob Fernwartung bei Ihnen passt, klären wir, bevor sie eingerichtet wird. <a href="/betreuung/">Wie Betreuung geregelt ist →</a></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:column -->
 

@@ -6,7 +6,7 @@ Ohne Page Builder, ohne externe Schriften, ohne Tracking, ohne Cookie-Banner. Zi
 
 | Teil | Pfad | Version |
 | --- | --- | --- |
-| Block-Theme | `themes/duxaquila/` | 1.5.0 |
+| Block-Theme | `themes/duxaquila/` | 1.6.0 |
 | mu-plugin | `plugins/mu-plugins/duxaquila-core.php` | 1.4.0 |
 
 ## Voraussetzungen
@@ -103,6 +103,8 @@ Hero mit Status-Terminal · Selbsttest-Leiste · Leistungen · Referenz · Über
 
 **Über mich** (Muster „Seite: Über mich“): Seite mit der Adresse `/ueber-mich/` anlegen, Vorlage „Seite ohne Titel“. Das Foto oben rechts ist ein Platzhalter: Gruppe „[foto andy]“ markieren, löschen und an der Stelle einen Bild-Block einfügen. Der Menüpunkt „/über-mich“ führt auf diese Seite.
 
+**Betreuung** (Muster „Seite: Betreuung“): Seite mit der Adresse `/betreuung/` anlegen, Vorlage „Seite ohne Titel“. Enthält Abrechnung, Leistungen, Ablauf, Fernwartung, Grenzen, Kündigung und den Betreuungs-Check (`#check`). Der Menüpunkt „/betreuung“ führt auf diese Seite.
+
 **Leistungsseiten** (Muster „Seite: Websites“, „Seite: Software“, „Seite: IT-Betreuung“): Seite mit der Adresse `/websites/`, `/software/` bzw. `/it-betreuung/` anlegen, Vorlage **„Seite ohne Titel“** wählen, Muster einfügen. Aufbau: Seitenkopf mit H1 · vier Leistungskarten · Vergleich bzw. Praxisbeispiel · Ablauf in vier Schritten · FAQ (aufklappbar) · Kontaktformular.
 
 **Gimmicks**
@@ -134,6 +136,7 @@ Theme und mu-plugin per Symlink nach `wp-content/themes/duxaquila` bzw. `wp-cont
 ## Changelog
 
 ### Theme
+- **1.6.0** – Betreuungs-Seite als Muster (individuelle Abrechnung, Leistungen, Ablauf, Fernwartung mit Anruf vor Zugriff, Grenzen, Kündigung und Herausgabe, Betreuungs-Check); Menüpunkt „/betreuung“ führt auf `/betreuung/`; IT-Betreuung verlinkt auf die neue Seite; neue Listenform `.dux-punkte` für Fließtext.
 - **1.5.0** – Über-mich-Seite als Muster (Namensgeschichte, Werdegang als Zeitstrahl, Haltung, nebenberuflich mit Absicht); Menüpunkt „/über-mich“ führt auf `/ueber-mich/`; Link „mehr über mich“ auf der Startseite.
 - **1.4.1** – Referenzen neu sortiert (TattooMate, FutureMate vor den Kundenprojekten), FutureMate ausführlich beschrieben, TattooMate mit SaaS/Self-Hosted und U18-Ablauf, Links auf tattoomate.de korrigiert.
 - **1.4.0** – Referenzen-Seite als Muster (TattooMate, FutureMate, Funtasie, Bewerberbrücke) mit Sprungnavigation; Menüpunkt „/referenzen“ führt auf die neue Seite; Link „alle referenzen im detail“ auf der Startseite.
