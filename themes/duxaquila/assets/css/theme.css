@@ -282,3 +282,14 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 
 .dux-mehr { font-family: var(--dux-mono); font-size: 0.8125rem; margin: 1.5rem 0 0 !important; }
 .dux-mehr a { color: var(--dux-bronze); }
+
+/* Referenzen */
+.dux-sprung { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 2rem; font-family: var(--dux-mono); font-size: 0.8125rem; }
+.dux-sprung a { color: var(--dux-gedaempft); border-bottom: 1px solid var(--dux-linie-stark); padding-block: 0.6rem 0.2rem; }
+.dux-sprung a:hover { color: var(--dux-bronze); border-color: var(--dux-bronze); text-decoration: none; }
+.dux-fall h2 { margin-block: 0.75rem 0; }
+.dux-fall .dux-liste { margin-top: 1.25rem; }
+@media (min-width: 782px) {
+	.dux-fall > .wp-block-column:first-child { flex: 1.2 1 0 !important; }
+	.dux-fall > .wp-block-column:last-child { flex: 1 1 0 !important; align-self: center; }
+}

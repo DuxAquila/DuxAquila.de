@@ -28,7 +28,7 @@
 <!-- /wp:button -->
 
 <!-- wp:button {"className":"is-style-rahmen"} -->
-<div class="wp-block-button is-style-rahmen"><a class="wp-block-button__link wp-element-button" href="/#referenzen">Referenz ansehen</a></div>
+<div class="wp-block-button is-style-rahmen"><a class="wp-block-button__link wp-element-button" href="/referenzen/#funtasie">Referenz ansehen</a></div>
 <!-- /wp:button --></div>
 <!-- /wp:buttons --></div>
 <!-- /wp:group --></section>
@@ -120,7 +120,7 @@
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
-<p>Beispiel Funtasie: aus 19 Plugins wurden 2, aus PHP 7.4 wurde PHP 8, der abgelaufene Page Builder ist Geschichte. <a href="/#referenzen">Zur Referenz →</a></p>
+<p>Beispiel Funtasie: aus 19 Plugins wurden 2, aus PHP 7.4 wurde PHP 8, der abgelaufene Page Builder ist Geschichte. <a href="/referenzen/#funtasie">Zur Referenz →</a></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:column -->
 

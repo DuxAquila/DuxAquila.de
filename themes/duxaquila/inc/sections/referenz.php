@@ -17,10 +17,14 @@
 <ul class="dux-projekte">
 <li><a href="https://funtasie-tattoo.de/" rel="noopener"><span>Funtasie Tattoo &amp; Piercing</span><span class="dux-label">kunde · website + it</span></a></li>
 <li><a href="https://bewerberbruecke.com/" rel="noopener"><span>Bewerberbrücke</span><span class="dux-label">kunde · next.js</span></a></li>
-<li><a href="https://tattoomate.cloud/" rel="noopener"><span>TattooMate</span><span class="dux-label">eigenes produkt · saas</span></a></li>
+<li><a href="https://tattoomate.de/" rel="noopener"><span>TattooMate</span><span class="dux-label">eigenes produkt · saas</span></a></li>
 <li><a href="https://future-mate.de/" rel="noopener"><span>Future Mate</span><span class="dux-label">eigenes produkt · web-app</span></a></li>
 </ul>
-<!-- /wp:html --></div>
+<!-- /wp:html -->
+
+<!-- wp:paragraph {"className":"dux-mehr"} -->
+<p class="dux-mehr"><a href="/referenzen/">alle referenzen im detail →</a></p>
+<!-- /wp:paragraph --></div>
 <!-- /wp:column -->
 
 <!-- wp:column -->
