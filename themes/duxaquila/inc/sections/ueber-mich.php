@@ -25,6 +25,10 @@
 
 <!-- wp:paragraph -->
 <p>Ich rede ungefiltert. Sie bekommen meine ehrliche Einschätzung, auch wenn die lautet, dass Sie etwas nicht brauchen. Ein Kunde zahlte für eine Buchhaltungssoftware, nutzte sie aber nur zum Schreiben von Rechnungen – daher die Frage oben. Wo es eine gute Lösung ohne Lizenzkosten gibt, nehme ich die.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph {"className":"dux-mehr"} -->
+<p class="dux-mehr"><a href="/ueber-mich/">mehr über mich →</a></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:column --></div>
 <!-- /wp:columns --></section>
