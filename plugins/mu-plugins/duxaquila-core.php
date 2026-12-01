@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Dux Aquila Core
  * Description: Firmendaten, Impressum, SEO & JSON-LD, Kontaktformular, SMTP, Weiterleitungen und Härtung für duxaquila.de. Ersetzt Yoast, Complianz, reCAPTCHA, Akismet und WP Mail SMTP.
- * Version: 1.4.0
+ * Version: 1.5.2
  * Requires PHP: 8.1
  * Author: DuxAquila
  * Author URI: https://duxaquila.de/
@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-const DUX_CORE_VERSION = '1.4.0';
+const DUX_CORE_VERSION = '1.5.2';
 const DUX_OPT_SMTP     = 'dux_smtp';
 const DUX_OPT_FAVICON  = 'dux_favicon_svg';
 const DUX_OPT_FIRMA    = 'dux_firma';
@@ -367,7 +367,8 @@ function dux_json_ld(): array {
 }
 
 /* Kern-Sitemap ohne Benutzer-Sitemap (verrät sonst Login-Namen). */
-add_filter('wp_sitemaps_add_provider', fn($provider, string $name) => $name === 'users' ? false : $provider, 10, 2);
+// Keine Benutzer, Kategorien und Schlagwörter in der Sitemap: auf einer Portfolio-Seite nur dünne Archivseiten.
+add_filter('wp_sitemaps_add_provider', fn($provider, string $name) => in_array($name, ['users', 'taxonomies'], true) ? false : $provider, 10, 2);
 add_filter('wp_sitemaps_taxonomies', fn(array $tax): array => array_diff_key($tax, ['post_format' => 1]));
 
 /* ==========================================================================
@@ -386,12 +387,58 @@ add_action('plugins_loaded', function (): void {
 	}
 }, 0);
 add_filter('xmlrpc_methods', fn(): array => []);
+/**
+ * Nonce für die Content Security Policy, einmal pro Anfrage.
+ * Ohne Seiten-Cache (Lima) ist das unkritisch; mit einem Cache müsste die CSP mit ihm abgestimmt werden.
+ */
+function dux_csp_nonce(): string {
+	static $nonce = null;
+	return $nonce ??= base64_encode(random_bytes(18));
+}
+
+// Inline-Skripte von WordPress (Importmap, Speculation Rules) bekommen die Nonce.
+add_filter('wp_inline_script_attributes', function (array $attr): array {
+	$attr['nonce'] = dux_csp_nonce();
+	return $attr;
+});
+add_filter('wp_script_attributes', function (array $attr): array {
+	$attr['nonce'] = dux_csp_nonce();
+	return $attr;
+});
+
+/**
+ * Content Security Policy für das Frontend (wp_headers greift nicht im Admin).
+ * Angemeldete Nutzer bekommen eine lockere Policy, damit Admin-Leiste und Vorschau funktionieren.
+ */
+function dux_csp(): string {
+	$angemeldet = is_user_logged_in();
+	$basis = [
+		"default-src 'none'", // alles verboten, was unten nicht ausdrücklich erlaubt ist
+		// Admin-Leiste: Gravatar-Bild und Dashicons (als data:-Schrift) nur für Angemeldete.
+		$angemeldet ? "img-src 'self' data: https://secure.gravatar.com" : "img-src 'self' data:",
+		$angemeldet ? "font-src 'self' data:" : "font-src 'self'",
+		"style-src 'self' 'unsafe-inline'",
+		"connect-src 'self'",
+		"manifest-src 'self'",
+		"object-src 'none'",
+		"base-uri 'self'",
+		"form-action 'self'",
+		"frame-ancestors 'self'",
+		'upgrade-insecure-requests',
+	];
+	$script = $angemeldet
+		? "script-src 'self' 'unsafe-inline'"
+		: "script-src 'self' 'nonce-" . dux_csp_nonce() . "'";
+	return implode('; ', array_merge([$script], $basis));
+}
+
 add_filter('wp_headers', function (array $h): array {
 	unset($h['X-Pingback']);
-	$h['X-Content-Type-Options'] = 'nosniff';
-	$h['Referrer-Policy']        = 'strict-origin-when-cross-origin';
-	$h['X-Frame-Options']        = 'SAMEORIGIN';
-	$h['Permissions-Policy']     = 'camera=(), microphone=(), geolocation=(), interest-cohort=()';
+	// X-Content-Type-Options setzt Lima auf Serverebene für alle Dateien; doppelt gesendet ist der Header ungültig.
+	$h['Referrer-Policy']         = 'same-origin';
+	$h['X-Frame-Options']         = 'SAMEORIGIN';
+	$h['Permissions-Policy']      = 'camera=(), microphone=(), geolocation=(), interest-cohort=()';
+	$h['Content-Security-Policy'] = dux_csp();
 	return $h;
 });
 

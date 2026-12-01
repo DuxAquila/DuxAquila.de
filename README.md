@@ -6,8 +6,8 @@ Ohne Page Builder, ohne externe Schriften, ohne Tracking, ohne Cookie-Banner. Zi
 
 | Teil | Pfad | Version |
 | --- | --- | --- |
-| Block-Theme | `themes/duxaquila/` | 1.6.0 |
-| mu-plugin | `plugins/mu-plugins/duxaquila-core.php` | 1.4.0 |
+| Block-Theme | `themes/duxaquila/` | 1.6.1 |
+| mu-plugin | `plugins/mu-plugins/duxaquila-core.php` | 1.5.2 |
 
 ## Voraussetzungen
 
@@ -136,6 +136,7 @@ Theme und mu-plugin per Symlink nach `wp-content/themes/duxaquila` bzw. `wp-cont
 ## Changelog
 
 ### Theme
+- **1.6.1** – Barrierefreiheit: Links im Fließtext dezent unterstrichen (nicht nur über die Farbe erkennbar), Kontrast von „(optional)“ im Kontaktformular erhöht. Lighthouse-Barrierefreiheit auf allen Seiten 100.
 - **1.6.0** – Betreuungs-Seite als Muster (individuelle Abrechnung, Leistungen, Ablauf, Fernwartung mit Anruf vor Zugriff, Grenzen, Kündigung und Herausgabe, Betreuungs-Check); Menüpunkt „/betreuung“ führt auf `/betreuung/`; IT-Betreuung verlinkt auf die neue Seite; neue Listenform `.dux-punkte` für Fließtext.
 - **1.5.0** – Über-mich-Seite als Muster (Namensgeschichte, Werdegang als Zeitstrahl, Haltung, nebenberuflich mit Absicht); Menüpunkt „/über-mich“ führt auf `/ueber-mich/`; Link „mehr über mich“ auf der Startseite.
 - **1.4.1** – Referenzen neu sortiert (TattooMate, FutureMate vor den Kundenprojekten), FutureMate ausführlich beschrieben, TattooMate mit SaaS/Self-Hosted und U18-Ablauf, Links auf tattoomate.de korrigiert.
@@ -148,6 +149,10 @@ Theme und mu-plugin per Symlink nach `wp-content/themes/duxaquila` bzw. `wp-cont
 - **1.0.0** – Erste Version.
 
 ### mu-plugin
+- **1.5.2** – CSP mit `default-src 'none'`: nur ausdrücklich erlaubte Quellen werden geladen.
+- **1.5.1** – `X-Content-Type-Options` wird nicht mehr gesendet, weil Lima ihn auf Serverebene setzt (doppelt = ungültig). Bei einem anderen Hoster prüfen und ggf. wieder aktivieren.
+- **1.5.0** – Content Security Policy mit Nonce für das Frontend (keine Inline-Skripte ohne Nonce, keine fremden Quellen, `frame-ancestors`, `form-action`, `base-uri`, `object-src 'none'`); Referrer-Policy `same-origin`. Angemeldete Nutzer bekommen eine lockere Policy für die Admin-Leiste.
+- **1.4.1** – Kategorien und Schlagwörter aus der Sitemap entfernt (nur noch Seiten und Beiträge).
 - **1.4.0** – Adressen aus der Weiterleitungsliste fliegen automatisch aus der Sitemap.
 - **1.3.0** – SMTP-Einstellungen im Backend, verschlüsseltes Passwort, Test-Mail mit Fehlermeldung.
 - **1.2.0** – Kontaktformular gehärtet: Code- und Link-Filter, Einmal-Token, serverseitige Längengrenze, `text/plain`.

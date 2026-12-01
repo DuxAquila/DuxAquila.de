@@ -185,7 +185,7 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .dux-form p { margin: 0 0 1rem; }
 .dux-form-reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 1rem; }
 .dux-form label { display: block; font-family: var(--dux-mono); font-size: 0.8125rem; color: var(--dux-gedaempft); margin-bottom: 0.35rem; }
-.dux-form label span { opacity: 0.75; }
+.dux-form label span { color: var(--dux-gedaempft); }
 .dux-form input[type="text"], .dux-form input[type="email"], .dux-form select, .dux-form textarea {
 	width: 100%; box-sizing: border-box; min-height: 48px; padding: 0.75rem 0.9rem;
 	background: var(--dux-grund); color: var(--dux-text); border: 1px solid var(--dux-linie-stark); border-radius: 0;
@@ -308,3 +308,9 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .dux-punkte li { position: relative; padding-left: 1.25rem; }
 .dux-punkte li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; background: var(--dux-bronze); transform: rotate(45deg); }
 .dux-punkte strong { color: var(--dux-text); font-weight: 500; }
+
+/* Links im Fließtext: nicht nur über die Farbe erkennbar (Barrierefreiheit) */
+:where(p, li, td, figcaption) a:not(.wp-element-button) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+:where(p, li, td, figcaption) a:not(.wp-element-button):hover { text-decoration-color: currentColor; }
+/* Eigenständige Link-Zeilen und Navigation bleiben ohne Unterstrich */
+.dux-mehr a, .dux-projekte a, .dux-sprung a, .dux-nav a, .dux-logo-text a { text-decoration: none; }
