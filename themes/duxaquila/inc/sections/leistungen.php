@@ -37,7 +37,11 @@
 <!-- wp:list-item -->
 <li>Schriften lokal, kein Tracking</li>
 <!-- /wp:list-item --></ul>
-<!-- /wp:list --></div>
+<!-- /wp:list -->
+
+<!-- wp:paragraph {"className":"dux-mehr"} -->
+<p class="dux-mehr"><a href="/websites/">mehr zu websites →</a></p>
+<!-- /wp:paragraph --></div>
 <!-- /wp:column -->
 
 <!-- wp:column {"className":"dux-karte"} -->
@@ -63,7 +67,11 @@
 <!-- wp:list-item -->
 <li>APIs &amp; Anbindungen</li>
 <!-- /wp:list-item --></ul>
-<!-- /wp:list --></div>
+<!-- /wp:list -->
+
+<!-- wp:paragraph {"className":"dux-mehr"} -->
+<p class="dux-mehr"><a href="/software/">mehr zu software →</a></p>
+<!-- /wp:paragraph --></div>
 <!-- /wp:column -->
 
 <!-- wp:column {"className":"dux-karte"} -->
@@ -92,7 +100,11 @@
 <!-- wp:list-item -->
 <li>Hamburg &amp; Umland Nord</li>
 <!-- /wp:list-item --></ul>
-<!-- /wp:list --></div>
+<!-- /wp:list -->
+
+<!-- wp:paragraph {"className":"dux-mehr"} -->
+<p class="dux-mehr"><a href="/it-betreuung/">mehr zu it-betreuung →</a></p>
+<!-- /wp:paragraph --></div>
 <!-- /wp:column -->
 </div>
 <!-- /wp:columns --></section>

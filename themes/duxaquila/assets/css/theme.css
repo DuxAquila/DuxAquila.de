@@ -234,8 +234,51 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 	.dux-hero-titel { font-size: min(8.4vw, 3.25rem); }
 	.dux-vergleich { font-size: 0.8125rem; }
 	.dux-vergleich th, .dux-vergleich td { padding: 0.8rem 0.75rem; }
-	.dux-vergleich th { white-space: nowrap; }
+	.dux-vergleich thead th { white-space: nowrap; }
+	.dux-vergleich th, .dux-vergleich td { overflow-wrap: normal; word-break: normal; hyphens: auto; }
 }
 @media (max-width: 600px) {
 	body { --wp--style--root--padding-left: 1.25rem; --wp--style--root--padding-right: 1.25rem; }
 }
+
+/* ---- Leistungsseiten -------------------------------------------------- */
+.dux-seitenkopf { padding-block: clamp(3rem, 8vw, 5.5rem) clamp(2.5rem, 6vw, 4rem); border-bottom: 1px solid var(--dux-linie); }
+.dux-seitenkopf .is-style-label a { color: var(--dux-gedaempft); }
+.dux-seitenkopf .is-style-label a:hover { color: var(--dux-bronze); }
+.dux-seitentitel {
+	font-family: var(--dux-cond); font-weight: 700; text-transform: uppercase;
+	font-size: clamp(2.25rem, 5vw, 4rem); line-height: 0.96; margin-block: 1.1rem 0; max-width: 16em;
+}
+.dux-seitenkopf .dux-lead { margin-block: 1.5rem 0; max-width: 38em; }
+.dux-seitenkopf .wp-block-buttons { margin-block-start: 2rem; gap: 0.875rem; }
+.dux-karte > .is-style-label { color: var(--dux-bronze); }
+.dux-referenz .wp-block-column > p:not(.is-style-label) { color: var(--dux-weich); }
+.dux-referenz .dux-liste { margin-top: 1.5rem; }
+
+/* Ablauf als nummerierte Schritte */
+.dux-schritte { list-style: none; counter-reset: dux-schritt; padding: 0; margin: 2.5rem 0 0;
+	display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1px; background: var(--dux-linie); border: 1px solid var(--dux-linie); }
+.dux-schritte > li { counter-increment: dux-schritt; background: var(--dux-flaeche); padding: 1.75rem; color: var(--dux-weich); font-size: 0.9375rem; }
+.dux-schritte > li::before { content: "0" counter(dux-schritt); display: block; font-family: var(--dux-mono); font-size: 0.8125rem; color: var(--dux-bronze); margin-bottom: 0.9rem; }
+.dux-schritte > li strong { display: block; font-family: var(--dux-cond); font-weight: 600; font-size: 1.375rem; color: var(--dux-text); margin-bottom: 0.4rem; }
+
+/* FAQ */
+@media (min-width: 782px) {
+	.dux-faq-spalten > .wp-block-column:first-child { flex: 1 1 0 !important; }
+	.dux-faq-spalten > .wp-block-column:last-child { flex: 1.6 1 0 !important; min-width: 0; }
+}
+.dux-faq { border-top: 1px solid var(--dux-linie); margin: 0 !important; }
+.dux-faq:last-child { border-bottom: 1px solid var(--dux-linie); }
+.dux-faq summary {
+	list-style: none; cursor: pointer; padding: 1.1rem 2.5rem 1.1rem 0; position: relative;
+	font-family: var(--dux-cond); font-weight: 600; font-size: 1.25rem; min-height: 44px;
+}
+.dux-faq summary::-webkit-details-marker { display: none; }
+.dux-faq summary::after { content: "+"; position: absolute; right: 0.25rem; top: 1rem; font-family: var(--dux-mono); color: var(--dux-bronze); font-size: 1.25rem; }
+.dux-faq[open] summary::after { content: "–"; }
+.dux-faq summary:hover { color: var(--dux-bronze); }
+.dux-faq > p { color: var(--dux-weich); margin: 0 0 1.25rem; max-width: 42em; }
+
+
+.dux-mehr { font-family: var(--dux-mono); font-size: 0.8125rem; margin: 1.5rem 0 0 !important; }
+.dux-mehr a { color: var(--dux-bronze); }
